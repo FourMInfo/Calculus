@@ -226,7 +226,19 @@ Julia uses symbols internally for an enum's names, but an enum value is not a sy
 
 So the values are integers wrapped in their own type. Symbols are only how Julia stores the names, which it uses for printing and for `Symbol(apple)`.
 
-More common is the reverse: a function takes a plain symbol from a fixed set, as a lightweight stand-in for an enum. Plots' `linestyle = :solid` / `:dash` / `:dot` is one example. CWJS's `symlim` does the same: it returns its route as a symbol, as in `(0, :substitution)`. That is simpler to write, but nothing checks the value. A misspelled `:dahs` is still a valid symbol, and you only find out if the receiving function rejects it. An `@enum` would catch the misspelling, because `dahs` would be an undefined name.
+More common is the reverse: a function takes a plain symbol from a fixed set, as a lightweight stand-in for an enum. Plots' `linestyle = :solid` / `:dash` / `:dot` is one example. That is simpler to write, but nothing checks the value. A misspelled `:dahs` is still a valid symbol, and you only find out if the receiving function rejects it. An `@enum` would catch the misspelling, because `dahs` would be an undefined name.
+
+CWJS's `symlim` also uses symbols: it takes a `side` and reports the route that found the limit, as in `(2, :cancel)`. Since CWJS 0.17.1 it checks these names itself, so a misspelling fails instead of passing silently. Checked in Julia 1.13.4 with `r = symlim((x^2 - 1)/(x - 1), x, 1)`:
+
+| Expression | Result |
+| :--- | :--- |
+| `symlim(sin(x)/x, x, 0; side = :lfet)` | `ArgumentError`: side must be `:both`, `:left` or `:right` |
+| `isroute(r, :cancel)` | `true` |
+| `isroute(r, :cancle)` | `ArgumentError`: unknown route, followed by the list of routes |
+| `r.route == :cancle` | `false`: a direct comparison is not checked |
+| `CalculusWithJuliaSquared.SYMLIM_ROUTES` | the twelve routes, in the order `symlim` tries them |
+
+So `isroute` plays the part an `@enum` would: it rejects a name that is not a route. A direct comparison with `==` still takes the risk of a silent `false`.
 
 ### Type Stability
 

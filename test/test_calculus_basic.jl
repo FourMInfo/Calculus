@@ -63,7 +63,9 @@
         @test latex_cell(NaN) == "\\mathrm{NaN}"
         # a symlim result, as the limits notebook will meet it: value and route
         @variables x
-        lim = symlim(log(x), x, 0; side = :right)
+        # `secs`: the first engine call compiles it, and on a slow CI runner that can
+        # outlast the default 10 s, which would change the route
+        lim = symlim(log(x), x, 0; side = :right, secs = 120)
         @test latex_cell(lim[1]) == "-\\infty"
         @test latex_cell(lim[2]) == "\\mathtt{:gruntz}"
         # symbolic results in CWJS's conventional order, not the stored one

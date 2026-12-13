@@ -32,10 +32,10 @@ end
 
 ## Headless Plotting
 
-Tests set `ENV["GKSwstype"] = "100"` **before** loading the package (see
-`testing.instructions.md`). Where a module configures the GR backend itself at load time, it
-follows the canonical pattern in the `julia-coding-conventions` skill;
-`project.instructions.md` says which applies here.
+A module that plots selects the GR backend in its `__init__`, in headless mode when there is no
+display, following the canonical pattern in the `julia-coding-conventions` skill. A module whose
+plotting package already does this at load time does not repeat it; `project.instructions.md`
+says which applies here. Plotting functions never choose a backend.
 
 ## Separate Computation from Plotting
 
@@ -44,27 +44,26 @@ Every plotted result has a pure computational function underneath it:
 ```julia
 # Pure computational function (no plotting dependencies)
 function calculate_something(args...)
-    # ... mathematics only; errors here are real errors
+    # ... mathematics only
     return result
 end
 
 # Integrated plotting function (computation + visualization)
 function plot_something(args...)
     result = calculate_something(args...)
-    try
-        plot!(result)
-    catch e
-        !haskey(ENV, "CI") && @warn "Plotting failed: $e"
-    end
-    return result
+    plt = plot(result)
+    return (; result, plot = plt)
 end
 ```
 
 - `calculate_*` functions have no plotting dependency and are tested directly.
-- `plot_*` functions call the computational function, wrap only the plotting in `try`/`catch`,
-  and return the computed result so tests can check it.
-- How a plotting function should return and display its figure is covered by the
-  `julia-figure-authoring` skill.
+- `plot_*` functions call the computational function and **return the plot**: the plot alone, or a
+  named tuple when the caller also needs the computed values.
+- `plot_*` functions do not save, display, or draw on the current plot: they start their own and
+  pass it on explicitly (`scatter!(plt, …)`). Saving and displaying are the caller's decisions.
+- **No `try`/`catch` around plotting.** The headless setup makes plotting work everywhere, so an
+  error is a defect, and catching it hides the defect.
+- The reasons, and how figures reach notebooks and docs: the `julia-figure-authoring` skill.
 
 ## Naming
 

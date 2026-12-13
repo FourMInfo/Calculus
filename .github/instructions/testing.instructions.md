@@ -33,31 +33,28 @@ end
   `julia-coding-conventions` skill).
 - Test-only dependencies go in `test/Project.toml`.
 
-## Separate Computational and Plotting Tests
+## Computational and Plotting Tests
 
-Mirror the source split: test the mathematics directly, and fence off only the display.
+Mirror the source split: test the mathematics directly, then test what the plot shows.
 
 ```julia
-# Computational logic: NO try/catch — a mathematical error must fail the test
 @testset "Computation" begin
     result = calculate_something(args...)
     @test result ≈ expected atol=1e-10
 end
 
-# Plotting: the computation still must be right; only display failures are tolerated
 @testset "Plotting" begin
-    try
-        result = plot_something(args...)
-        @test result ≈ expected atol=1e-10
-    catch e
-        if contains(string(e), "display") || contains(string(e), "GKS") || isa(e, ArgumentError)
-            @test hasmethod(plot_something, typeof.(args))
-        else
-            rethrow(e)
-        end
-    end
+    res = plot_something(args...)
+    @test res.plot isa Plots.Plot
+    curve = only(res.plot.series_list)
+    @test all(isapprox(y, f(x); atol=1e-8) for (x, y) in zip(curve[:x], curve[:y]))
 end
 ```
+
+- **No `try`/`catch` in either.** Plotting works headless, so an error is a defect and has to fail
+  the suite. A test that catches it and checks `hasmethod` instead passes on a broken function.
+- Check the points drawn against the mathematics, not only that a plot came back: a curve that
+  does not match its title is still a `Plots.Plot`.
 
 ## Testing Patterns
 
@@ -67,7 +64,7 @@ end
 - Floating-point comparisons use `≈` / `isapprox` with an explicit tolerance (`atol=1e-10`
   unless the mathematics needs otherwise)
 - `@test_throws` for expected errors, `@test_broken` for known failures
-- Plots saved during tests go under `plots/`; the `julia-figure-authoring` skill covers naming
+- Plotting functions write no files, and neither do their tests
 
 ## Running Tests
 
@@ -83,6 +80,6 @@ CI=true julia --project=. -e 'using Pkg; Pkg.test()'
 
 - The **test** job runs on pull requests and manual triggers only — not on pushes to `main`,
   and the deploy job does not wait for it. A change must pass on its pull request before merge.
-- Plotting tests pass headless because of the `GKSwstype` setting and the fallbacks above.
+- Plotting tests pass headless because of the `GKSwstype` setting above.
 - CI pipeline details and the deployed docs URL: `ecosystem.instructions.md` and
   `project.instructions.md`.

@@ -54,6 +54,8 @@ makedocs(;
     ],
     format = Documenter.HTML(
         prettyurls = CI,
+        # Top-level sidebar sections close like the nested commentary groups (Aron 2026-12-15).
+        collapselevel = 1,
         edit_link = "main",
         assets = ["assets/custom.css"],
         inventory_version = "0.1.0",

@@ -15,11 +15,11 @@ s(x) = x < 0 ? -1 :
     x > 0 ? 1 : error("0 is not in the domain")
 ```
 
-Is there an alternative to the ternary with a final `else`, other than a second nested ternary? There are three possible options:
+A second nested ternary looks awkward as Verzani showed it. Are there alternative approaches for expressing a final `else`? There are, in fact, three possible options:
 
-1. `Julia` offers an `if` written as an expression,
-2. there is a `Julia` package `Match.jl` that adds pattern matching.
-3. A second ternary also need not look nested: laid out as a table, a chain of ternaries reads like the cases in the mathematics.
+1. `Julia` offers an `if` written as an expression.
+2. A second ternary need not look nested: laid out as a table, a chain of ternaries reads like the cases in the mathematics.
+3. There is a `Julia` package, `Match.jl`, that adds pattern matching.
 
 One function that looks like an alternative, `ifelse`, is not actually one.
 
@@ -90,6 +90,8 @@ f(-0.0)    # 0: the `if` version compares with ==, and -0.0 == 0 is true
 
 ### [`sign(x)` and $\lvert x \rvert / x$: casting](@id sign-and-abs-x-over-x)
 
+Below are some details about `sign`, $\lvert x\rvert/x$ and casting created by Claude and edited by me. The results are from Julia 1.13.5.
+
 Verzani notes that the sign function "is also defined by $\lvert x\rvert/x$". In `Julia` the two agree in value but not in type:
 
 ```julia
@@ -125,6 +127,8 @@ For a floating point `x` no cast is needed: `sign(-2.5)` and `abs(-2.5) / -2.5` 
 | `big(x)` | converts to arbitrary precision | `big(2)^100` → `1267650600228229401496703205376` |
 
 ## Parameters
+
+Below are some details about constants, parameters and `const` created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### Constants and parameters
 

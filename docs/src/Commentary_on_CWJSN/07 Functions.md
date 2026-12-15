@@ -1,0 +1,176 @@
+# Functions
+
+Commentary on the CWJSN chapter [Functions](https://fourm.info/cwjsn/precalc/functions.html).
+
+Below are some details about functions created by Claude and edited by me. The results are from Julia 1.13.5.
+
+## Cases and the ternary operator
+
+### More than two cases
+
+Verzani's sign function $s(x)$ has no "otherwise" case, so he implements it with a ternary operator nested inside a second one:
+
+```julia
+s(x) = x < 0 ? -1 :
+    x > 0 ? 1 : error("0 is not in the domain")
+```
+
+A ternary has exactly two branches. Is there an alternative to the ternary with a final `else`, other than a second ternary? `Julia` offers an `if` written as an expression, and a package adds pattern matching. A second ternary also need not look nested: laid out as a table, a chain of ternaries reads like the cases in the mathematics. One function that looks like an alternative, `ifelse`, is not one.
+
+The examples below all implement `Julia`'s own `sign` for integers, which gives $0$ at $0$:
+
+$$\operatorname{sign}(x) = \begin{cases} -1 & x < 0 \\ \phantom{-}0 & x = 0 \\ \phantom{-}1 & x > 0 \end{cases}$$
+
+#### `if` … `elseif` … `else` is an expression
+
+In `Julia` an `if` block is an expression: it returns the value of the branch that is taken. So it can be the right-hand side of a one-line definition:
+
+```julia
+f(x) = if x < 0; -1; elseif x == 0; 0; else 1; end
+f.([-2, 0, 3])    # [-1, 0, 1]
+```
+
+The semicolons separate the parts on one line. Without them `x < 0 -1` would be read as `x < 0 - 1`. Written over several lines, as Verzani writes his `if` block, the same definition needs no semicolons.
+
+#### A chain of ternaries is a case table
+
+The ternary operator groups from the right: `a ? b : c ? d : e` is read as `a ? b : (c ? d : e)`. `Meta.parse("a ? b : c ? d : e")` shows it as an `if a` whose `else` holds an `if c`. So a chain needs no parentheses, and with one condition per line it reads like the brace above:
+
+```julia
+t(x) = x < 0  ? -1 :
+       x == 0 ?  0 :
+                 1
+t.([-2, 0, 3])    # [-1, 0, 1]
+```
+
+Verzani's `s(x)` is this same chain, with `error("0 is not in the domain")` as its last line.
+
+#### `ifelse` is not an alternative
+
+`Base` has a function `ifelse(c, a, b)`, which returns `a` when `c` is `true` and `b` otherwise. It is not another way to write cases: it takes only two branches, and, being a function, it evaluates both arguments before it chooses:
+
+```julia
+ifelse(true, (println("first"); 1), (println("second"); 2))
+# prints "first" and then "second", and returns 1
+```
+
+An `if` or a ternary evaluates only the branch it takes. Verzani's falling body `h(t)` relies on that: its `error("t is not in the domain")` runs only when `t` is outside the domain. Written with `ifelse`, `h(0.5)` throws that error even though $0.5$ is in the domain.
+
+#### Pattern matching with Match.jl
+
+`Julia` has no `switch` or `case` statement. The package [Match.jl](https://github.com/JuliaServices/Match.jl) (version 2.4.1) adds a `@match` macro:
+
+```julia
+using Match
+m(x) = @match x begin
+    x where x < 0 => -1
+    0             => 0
+    _             => 1
+end
+m.([-2, 0, 3])    # [-1, 0, 1]
+```
+
+The patterns are tried from the top, and the first one that matches gives the result. `_` matches anything, so it is the final `else`. `x where x < 0` binds the value to `x` and then tests the condition. The README lists more patterns: `p1 || p2` for alternatives, ranges, `::T` for a type, and destructuring of tuples, arrays and structs. Destructuring is what the package is really for; a case table is its simplest use.
+
+A literal pattern such as `0` is compared with `isequal`, not with `==`. That gives one unexpected result:
+
+```julia
+m(0.0)     # 0: isequal(0.0, 0) is true
+m(-0.0)    # 1: isequal(-0.0, 0) is false
+f(-0.0)    # 0: the `if` version compares with ==, and -0.0 == 0 is true
+```
+
+`isequal` tells `-0.0` apart from `0`, and `==` does not. The differences between `=`, `==`, `isequal` and `~` come back at the chapter on polynomials.
+
+### [`sign(x)` and $\lvert x \rvert / x$: casting](@id sign-and-abs-x-over-x)
+
+Verzani notes that the sign function "is also defined by $\lvert x\rvert/x$". In `Julia` the two agree in value but not in type:
+
+```julia
+sign(-3)               # -1: an Int64
+abs(-3) / -3           # -1.0: a Float64, since / between two integers always returns a float
+Int64(abs(-3) / -3)    # -1: an Int64 again
+```
+
+`==` compares values, so `sign(-3) == abs(-3) / -3` is already `true`. `===` also requires the same type, so it is `false` until the cast: `sign(-3) === Int64(abs(-3) / -3)` is `true`.
+
+At $x = 0$ the two part ways, as they do in the mathematics, where $\lvert x\rvert/x$ is undefined at $0$:
+
+```julia
+sign(0)              # 0
+abs(0) / 0           # NaN
+Int64(abs(0) / 0)    # InexactError: NaN has no integer value
+```
+
+For a floating point `x` no cast is needed: `sign(-2.5)` and `abs(-2.5) / -2.5` are both `-1.0`.
+
+#### Casting in `Julia`
+
+`Int64(...)` above is a cast: a conversion of a value to another type. `Julia` has several forms, and they differ in what happens when the value has no exact equal in the new type:
+
+| Form | What it does | Examples |
+| :--- | :--- | :--- |
+| `T(x)`, `convert(T, x)` | exact conversion, `InexactError` if there is no exact equal in `T` | `Int(3.0)` → `3`; `Int(3.5)`, `Int(1e20)`, `Int8(200)` and `Bool(2)` → `InexactError` |
+| `round(T, x)`, `floor(T, x)`, `ceil(T, x)`, `trunc(T, x)` | rounds in the direction you choose, then converts | `round(Int, 2.5)` → `2` (a tie goes to the even neighbour), `floor(Int, -2.5)` → `-3`, `ceil(Int, -2.5)` → `-2`, `trunc(Int, -2.5)` → `-2`; without `T`, `round(3.7)` → `4.0` stays a float |
+| `x % T` | keeps the low bits, so the value wraps around | `200 % Int8` → `-56`, what a cast in C does without a warning |
+| `float(x)` | converts to floating point | `float(3)` → `3.0` |
+| `parse(T, s)`, `string(x)` | converts from and to text | `parse(Int, "42")` → `42`, `string(42)` → `"42"` |
+| `Rational(x)`, `rationalize(x)` | the exact fraction a float holds; the simplest fraction within rounding error | `Rational(0.5)` → `1//2`, `rationalize(0.1)` → `1//10` |
+| `big(x)` | converts to arbitrary precision | `big(2)^100` → `1267650600228229401496703205376` |
+
+## Parameters
+
+### Constants and parameters
+
+In "Parameters, function context (scope), keyword arguments" and in "The `f(x,p)` style for parameterization", Verzani passes every fixed value of the trajectory as a parameter: `g`, `v0`, `theta` and `k`. He writes that Euler spoke of "constant quantities", and that "instead of 'constant quantities,' we use the name 'parameters.'" The two are not the same:
+
+- A _parameter_ is a value that can differ from case to case, even if you usually pass the same one. A keyword default, as in `trajectory(x; g = 9.8, v0 = 200, theta = 45*pi/180, k = 1/2)`, covers the usual value.
+- A _constant_ is a value fixed by nature or by definition. Nobody passes it in, and it belongs in a `const`.
+
+In the trajectory, `v0`, `theta` and `k` are parameters. `g` is a constant, with a nuance that depends on the goal: the acceleration due to gravity at the Earth's surface lies between about 9.78 and 9.83 m/s², standard gravity is 9.80665 m/s² by definition, and on the Moon it is about 1.62 m/s². For a trajectory on the Moon, `g` becomes a parameter, and the named tuple handles that naturally:
+
+```julia
+trajectory(100, p)                     # 96.7577179163216
+trajectory(100, (; p..., g = 1.62))    # 99.46403092086132
+```
+
+The `pi` in `theta = 45*pi/180` is already treated as a constant: nobody passes it in.
+
+Earlier in the section Verzani writes "A typical means to do this would be to define constants" before `m, b = 2, 3`, and then redefines them as `m, b = 3, 2`. In the sense above, `m` and `b` are parameters held in global variables, not constants.
+
+### `const` and "Avoid global variables"
+
+`Julia` marks a global constant with `const`. CWJSN never uses it: no `.qmd` file in the book contains the word. So the note "Avoid global variables" reads as if any value defined outside a function slows the function down. It applies only to globals without `const`. A global variable can be bound to a value of any type at any time, so `Julia` cannot know its type when it compiles a function that reads it. A `const` tells the compiler that the name keeps its value.
+
+Three versions of the trajectory, the same apart from where `g` comes from:
+
+```julia
+g = 9.8           # a global variable
+const gc = 9.8    # a global constant
+
+traj_global(x; v0 = 200, theta = 45*pi/180, k = 1/2) =
+    (a = v0*cos(theta); (g/(k*a) + tan(theta))*x + (g/k^2)*log(1 - k/a*x))
+
+traj_const(x; v0 = 200, theta = 45*pi/180, k = 1/2) =
+    (a = v0*cos(theta); (gc/(k*a) + tan(theta))*x + (gc/k^2)*log(1 - k/a*x))
+
+function traj_p(x, p)    # Verzani's f(x, p) style
+    (; g, v0, theta, k) = p
+    a = v0*cos(theta)
+    (g/(k*a) + tan(theta))*x + (g/k^2)*log(1 - k/a*x)
+end
+p = (g = 9.8, v0 = 200, theta = 45*pi/180, k = 1/2)
+
+xs = range(0, 100, length = 10^6)
+sum(traj_global(x) for x in xs) == sum(traj_const(x) for x in xs) == sum(traj_p(x, p) for x in xs)    # true
+```
+
+Each sum, timed after a first call:
+
+| `g` comes from | return type `Julia` infers | 10⁶ calls | memory allocated |
+| :--- | :--- | :--- | :--- |
+| the global variable `g = 9.8` | `Any` | about 100 ms | 192 MB |
+| the constant `const gc = 9.8` | `Float64` | about 17 ms | 16 bytes |
+| the parameter tuple `p` | `Float64` | about 13 ms | 16 bytes |
+
+The global variable makes the function about six times slower and allocates memory on every call. The constant and the parameter tuple are both fast. `const` also says what `p` cannot: that this value is not meant to change. Verzani's choice has its own advantage: everything the function depends on is visible in the call.

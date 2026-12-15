@@ -2,22 +2,28 @@
 
 Commentary on the CWJSN chapter [Functions](https://fourm.info/cwjsn/precalc/functions.html).
 
-Below are some details about functions created by Claude and edited by me. The results are from Julia 1.13.5.
-
 ## Cases and the ternary operator
+
+Below are some details about various case expressions created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### More than two cases
 
-Verzani's sign function $s(x)$ has no "otherwise" case, so he implements it with a ternary operator nested inside a second one:
+Verzani notes that a function that has only two cases can be expressed using a ternary operator. A ternary has only two cases. So how do you express a third "otherwise" case if you need it? He gives as an example a sign function $s(x)$ and he implements it (using a sort of "forced" third case) with a ternary operator nested inside a second one:
 
 ```julia
 s(x) = x < 0 ? -1 :
     x > 0 ? 1 : error("0 is not in the domain")
 ```
 
-A ternary has exactly two branches. Is there an alternative to the ternary with a final `else`, other than a second ternary? `Julia` offers an `if` written as an expression, and a package adds pattern matching. A second ternary also need not look nested: laid out as a table, a chain of ternaries reads like the cases in the mathematics. One function that looks like an alternative, `ifelse`, is not one.
+Is there an alternative to the ternary with a final `else`, other than a second nested ternary? There are three possible options:
 
-The examples below all implement `Julia`'s own `sign` for integers, which gives $0$ at $0$:
+1. `Julia` offers an `if` written as an expression,
+2. there is a `Julia` package `Match.jl` that adds pattern matching.
+3. A second ternary also need not look nested: laid out as a table, a chain of ternaries reads like the cases in the mathematics.
+
+One function that looks like an alternative, `ifelse`, is not actually one.
+
+We show all these options (and the non-option) in the examples below. The examples are all implementations of `Julia`'s own `sign` for integers, which does actually have three cases since it gives $0$ at $0$:
 
 $$\operatorname{sign}(x) = \begin{cases} -1 & x < 0 \\ \phantom{-}0 & x = 0 \\ \phantom{-}1 & x > 0 \end{cases}$$
 

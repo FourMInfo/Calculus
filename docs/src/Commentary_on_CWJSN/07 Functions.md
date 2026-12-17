@@ -70,14 +70,18 @@ Verzani's `s(x)` is this same chain, with `error("0 is not in the domain")` as i
 
 #### `ifelse` is not an alternative
 
-`Base` has a function `ifelse(c, a, b)`, which returns `a` when `c` is `true` and `b` otherwise. It is not another way to write cases: it takes only two branches, and, being a function, it evaluates both arguments before it chooses:
+`Base` has a function `ifelse(c, a, b)`, which returns `a` when `c` is `true` and `b` otherwise. It is not another way to write cases: it takes only two branches, and, being a function, it evaluates both arguments before it chooses. Verzani's `s(x)` needs one `ifelse` inside another, and then throws its error for every `x`:
 
 ```julia
-ifelse(true, (println("first"); 1), (println("second"); 2))
-# prints "first" and then "second", and returns 1
+s(x) = x < 0 ? -1 :
+    x > 0 ? 1 : error("0 is not in the domain")
+s.([-2, 3])    # [-1, 1]
+
+s_ifelse(x) = ifelse(x < 0, -1, ifelse(x > 0, 1, error("0 is not in the domain")))
+s_ifelse(3)    # ERROR: 0 is not in the domain
 ```
 
-An `if` or a ternary evaluates only the branch it takes. Verzani's falling body `h(t)` relies on that: its `error("t is not in the domain")` runs only when `t` is outside the domain. Written with `ifelse`, `h(0.5)` throws that error even though $0.5$ is in the domain.
+The `error` call is an argument of the inner `ifelse`, so it runs before `ifelse` chooses, whatever `x` is. In the ternary chain it runs only when `x` is $0$.
 
 #### Pattern matching with Match.jl
 

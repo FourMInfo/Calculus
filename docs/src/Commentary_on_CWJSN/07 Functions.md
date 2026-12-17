@@ -40,7 +40,24 @@ The semicolons separate the parts on one line. Without them `x < 0 -1` would be 
 
 #### A chain of ternaries is a case table
 
-The ternary operator groups from the right: `a ? b : c ? d : e` is read as `a ? b : (c ? d : e)`. `Meta.parse("a ? b : c ? d : e")` shows it as an `if a` whose `else` holds an `if c`. So a chain needs no parentheses, and with one condition per line it reads like the brace above:
+The ternary operator groups from the right: `a ? b : c ? d : e` is read as `a ? b : (c ? d : e)`.
+
+This grouping can be checked with `Meta.parse`. It takes a string of `Julia` code and returns the expression the parser builds from it, without running it. So it shows how `Julia` groups a line before anything is evaluated, and the names in it need no values:
+
+```julia
+Meta.parse("a ? b : c ? d : e")
+# :(if a
+#       b
+#   else
+#       if c
+#           d
+#       else
+#           e
+#       end
+#   end)
+```
+
+The ternary chain is an `if a` whose `else` holds an `if c`. So a chain needs no parentheses, and with one condition per line it reads like the brace above:
 
 ```julia
 t(x) = x < 0  ? -1 :

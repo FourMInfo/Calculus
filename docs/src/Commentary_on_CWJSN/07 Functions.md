@@ -66,7 +66,7 @@ t(x) = x < 0  ? -1 :
 t.([-2, 0, 3])    # [-1, 0, 1]
 ```
 
-Verzani's `s(x)` is this same chain, with `error("0 is not in the domain")` as its last line.
+Verzani's `s(x)` is a chain of the same shape, with `x > 0` as its second condition and `error("0 is not in the domain")` as its last line.
 
 #### `ifelse` is not an alternative
 
@@ -77,7 +77,7 @@ u(x) = ifelse(x < 0, -1, ifelse(x == 0, 0, 1))
 u.([-2, 0, 3])    # [-1, 0, 1]
 ```
 
-This works only because every branch is a plain number. But if we tried to implement Verzani's version with the `error` we would run into an issue. To see why, we focus on a simple `ifelse` function expression with an embedded `error` function:
+This works only because every branch is a plain number. But if we tried to implement Verzani's version with the `error` we would run into an issue. To see why, we focus on a simple `ifelse` call with an `error` call inside it:
 
 ```julia
 x = 3

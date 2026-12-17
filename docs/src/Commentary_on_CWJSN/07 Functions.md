@@ -77,7 +77,7 @@ u(x) = ifelse(x < 0, -1, ifelse(x == 0, 0, 1))
 u.([-2, 0, 3])    # [-1, 0, 1]
 ```
 
-This works only because every branch is a plain number. The difference shows when a branch must not run, as with an `error`:
+This works only because every branch is a plain number. But if we tried to implement Verzani's version with the `error` we would run into an issue. To see why, we focus on a simple `ifelse` function expression with an embedded `error` function:
 
 ```julia
 x = 3
@@ -96,7 +96,7 @@ The ternary is not a function call. Like `if`, it is syntax: `Julia` checks the 
 Verzani's `s(x)` written with `ifelse` therefore throws its error for every `x`:
 
 ```julia
-s_ifelse(x) = ifelse(x < 0, -1, ifelse(x > 0, 1, error("0 is not in the domain")))
+s_ifelse(x) = ifelse(x < 0, -1, ifelse(x == 0, error("0 is not in the domain"), 1))
 s_ifelse(3)    # ERROR: 0 is not in the domain
 ```
 

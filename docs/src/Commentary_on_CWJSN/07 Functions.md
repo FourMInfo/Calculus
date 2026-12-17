@@ -116,9 +116,9 @@ end
 m.([-2, 0, 3])    # [-1, 0, 1]
 ```
 
-The patterns are tried from the top, and the first one that matches gives the result. `_` matches anything, so it is the final `else`. `x where x < 0` binds the value to `x` and then tests the condition. The README lists more patterns: `p1 || p2` for alternatives, ranges, `::T` for a type, and destructuring of tuples, arrays and structs. Destructuring is what the package is really for; a case table is its simplest use.
+The patterns are tried from the top, and the first one that matches gives the result. `_` matches anything, so it is the final `else`. `x where x < 0` binds the value to `x` and then tests the condition. The package README lists more patterns. Here are a few: `p1 || p2` for alternatives, ranges, `::T` for a type, and destructuring of tuples, arrays and structs. Destructuring is the main use for the package. A case table is its simplest use.
 
-A literal pattern such as `0` is compared with `isequal`, not with `==`. That gives one unexpected result:
+A literal pattern such as `0` is compared using `isequal`, not `==`. That gives one unexpected result:
 
 ```julia
 m(0.0)     # 0: isequal(0.0, 0) is true
@@ -126,7 +126,7 @@ m(-0.0)    # 1: isequal(-0.0, 0) is false
 f(-0.0)    # 0: the `if` version compares with ==, and -0.0 == 0 is true
 ```
 
-`isequal` tells `-0.0` apart from `0`, and `==` does not. The differences between `=`, `==`, `isequal` and `~` come back at the chapter on polynomials.
+`isequal` tells `-0.0` apart from `0`, while `==` does not. The differences between `=`, `==`, `isequal` and `~` make a return appearance in the chapter on polynomials.
 
 ### [`sign(x)` and $\lvert x \rvert / x$: casting](@id sign-and-abs-x-over-x)
 

@@ -77,14 +77,30 @@ u(x) = ifelse(x < 0, -1, ifelse(x == 0, 0, 1))
 u.([-2, 0, 3])    # [-1, 0, 1]
 ```
 
-This works only because every branch is a plain number. Being a function, `ifelse` evaluates both arguments before it chooses. Verzani's `s(x)` written the same way throws its error for every `x`:
+This works only because every branch is a plain number. The difference shows when a branch must not run, as with an `error`:
+
+```julia
+x = 3
+ifelse(x == 0, error("0 is not in the domain"), 1)    # ERROR: 0 is not in the domain
+x == 0 ? error("0 is not in the domain") : 1           # 1
+```
+
+`ifelse` is an ordinary function, and for any call `g(a, b, c)` `Julia` first works out the values of `a`, `b` and `c`, and only then calls `g` with them. So the `ifelse` line runs in this order:
+
+1. `x == 0` is worked out: `false`.
+2. `error("0 is not in the domain")` is worked out, which means running it, and it throws.
+3. `1` and the call to `ifelse` are never reached.
+
+The ternary is not a function call. Like `if`, it is syntax: `Julia` checks the condition first and runs only the branch it picks.
+
+Verzani's `s(x)` written with `ifelse` therefore throws its error for every `x`:
 
 ```julia
 s_ifelse(x) = ifelse(x < 0, -1, ifelse(x > 0, 1, error("0 is not in the domain")))
 s_ifelse(3)    # ERROR: 0 is not in the domain
 ```
 
-The `error` call is an argument of the inner `ifelse`, so it runs before `ifelse` chooses, whatever `x` is. In Verzani's ternary chain it runs only when `x` is $0$.
+In Verzani's ternary chain the `error` runs only when `x` is $0$.
 
 #### Pattern matching with Match.jl
 

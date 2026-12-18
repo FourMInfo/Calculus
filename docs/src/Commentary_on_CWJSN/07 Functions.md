@@ -152,6 +152,10 @@ Int64(abs(0) / 0)    # InexactError: NaN has no integer value
 
 For a floating point `x` no cast is needed: `sign(-2.5)` and `abs(-2.5) / -2.5` are both `-1.0`.
 
+```julia
+abs(-2.5) / -2.5 == sign(-2.5)      # true
+```
+
 #### Casting in `Julia`
 
 `Int64(...)` above is a cast: a conversion of a value to another type. `Julia` has several forms, and they differ in what happens when the value has no exact equal in the new type:
@@ -159,7 +163,13 @@ For a floating point `x` no cast is needed: `sign(-2.5)` and `abs(-2.5) / -2.5` 
 | Form | What it does | Examples |
 | :--- | :--- | :--- |
 | `T(x)`, `convert(T, x)` | exact conversion, `InexactError` if there is no exact equal in `T` | `Int(3.0)` → `3`; `Int(3.5)`, `Int(1e20)`, `Int8(200)` and `Bool(2)` → `InexactError` |
-| `round(T, x)`, `floor(T, x)`, `ceil(T, x)`, `trunc(T, x)` | rounds in the direction you choose, then converts | `round(Int, 2.5)` → `2` (a tie goes to the even neighbour), `floor(Int, -2.5)` → `-3`, `ceil(Int, -2.5)` → `-2`, `trunc(Int, -2.5)` → `-2`; without `T`, `round(3.7)` → `4.0` stays a float |
+| `floor(T, x)` | rounds down (toward $-\infty$), then converts | `floor(Int, 2.5)` → `2`, `floor(Int, -2.5)` → `-3` |
+| `ceil(T, x)` | rounds up (toward $+\infty$), then converts | `ceil(Int, 2.5)` → `3`, `ceil(Int, -2.5)` → `-2` |
+| `trunc(T, x)` | rounds toward zero (drops the fraction), then converts | `trunc(Int, 2.5)` → `2`, `trunc(Int, -2.5)` → `-2` |
+| `round(T, x)` | rounds to the nearest integer, a tie to the even neighbour, then converts | `round(Int, 2.5)` → `2`, `round(Int, 3.5)` → `4`; without `T`, `round(3.7)` → `4.0` stays a float (so do `floor`, `ceil` and `trunc`) |
+| `round(T, x, RoundNearestTiesAway)` | rounds to the nearest integer, a tie away from zero, then converts | `round(Int, 2.5, RoundNearestTiesAway)` → `3`, `round(Int, -2.5, RoundNearestTiesAway)` → `-3` |
+| `round(T, x, RoundNearestTiesUp)` | rounds to the nearest integer, a tie up (toward $+\infty$), then converts | `round(Int, 2.5, RoundNearestTiesUp)` → `3`, `round(Int, -2.5, RoundNearestTiesUp)` → `-2` |
+| `round(T, x, RoundUp)`, `round(T, x, RoundDown)`, `round(T, x, RoundToZero)` | the same as `ceil`, `floor` and `trunc` | `round(Int, -2.5, RoundDown)` → `-3`, `round(Int, -2.7, RoundToZero)` → `-2` |
 | `x % T` | keeps the low bits, so the value wraps around | `200 % Int8` → `-56`, what a cast in C does without a warning |
 | `float(x)` | converts to floating point | `float(3)` → `3.0` |
 | `parse(T, s)`, `string(x)` | converts from and to text | `parse(Int, "42")` → `42`, `string(42)` → `"42"` |

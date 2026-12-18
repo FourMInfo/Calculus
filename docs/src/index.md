@@ -28,6 +28,10 @@ The opening chapters of CWJSN are the _Mathematical basics_ section, starting wi
 
 What the commentary covers is material that is new to me in either Julia or the math (or both), along with comments on and/or expansion of points in CWJSN which I feel need further clarification. The code is in the [Mathematical Basics](https://github.com/FourMInfo/Calculus/blob/main/notebooks/MathematicalBasics.ipynb) notebook.
 
+### Precalculus
+
+The next part of CWJSN is _Precalculus concepts_, starting with [Functions](https://fourm.info/cwjsn/precalc/functions.html). As Verzani notes, the math comes from pre-calculus, but much of the `Julia` usage needed for the rest of the notes is introduced here. So the commentary again covers what is new to me in Julia or the math, along with comments on and/or expansion of points in CWJSN which I feel need further clarification. The code is in the [Precalculus](https://github.com/FourMInfo/Calculus/blob/main/notebooks/Precalculus.ipynb) notebook.
+
 ## Package's Module
 
 The Calculus package contains one module, [Calculus.jl](https://github.com/FourMInfo/Calculus/blob/main/src/Calculus.jl) which essentially encapsulates and exports all aspects of code contained in this repository. The simplest way to access all its functionality is to use the Julia package manager to add the GitHub repository (which is open source). Then you can use the command `using Calculus` in your notebook, code or Julia REPL.

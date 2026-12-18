@@ -174,7 +174,7 @@ abs(-2.5) / -2.5 == sign(-2.5)      # true
 | `float(x)` | converts to floating point | `float(3)` → `3.0` |
 | `parse(T, s)`, `string(x)` | converts from and to text | `parse(Int, "42")` → `42`, `string(42)` → `"42"` |
 | `Rational(x)` | the exact value the float holds, as a fraction; its denominator is a power of 2 | `Rational(0.1)` → `3602879701896397//36028797018963968`, `Rational(1/3)` → `6004799503160661//18014398509481984`, `Rational(0.5)` → `1//2`; `Rational(0.1) == 0.1` → `true`, the same number exactly |
-| `rationalize(x)` | the simplest fraction within rounding error of the float, or within `tol` if you give one | `rationalize(0.1)` → `1//10`, `rationalize(1/3)` → `1//3`, `rationalize(0.333)` → `333//1000`, `rationalize(3.14159; tol = 0.01)` → `22//7`; `rationalize(0.1) == 0.1` → `false`, because $1/10$ is not the number the float stores |
+| `rationalize(x)` | the simplest fraction within rounding error of the float, or within `tol` (tolerance) if you give one | `rationalize(0.1)` → `1//10`, `rationalize(1/3)` → `1//3`, `rationalize(0.333)` → `333//1000`, `rationalize(3.14159; tol = 0.01)` → `22//7`; `rationalize(0.1) == 0.1` → `false`, because $1/10$ is not the number the float stores |
 | `big(x)` | converts to arbitrary precision | `big(2)^100` → `1267650600228229401496703205376` |
 
 ## Parameters
@@ -201,9 +201,9 @@ Earlier in the section Verzani writes "A typical means to do this would be to de
 
 ### `const` and "Avoid global variables"
 
-`Julia` marks a global constant with `const`. CWJSN never uses it: no `.qmd` file in the book contains the word. So the note "Avoid global variables" reads as if any value defined outside a function slows the function down. It applies only to globals without `const`. A global variable can be bound to a value of any type at any time, so `Julia` cannot know its type when it compiles a function that reads it. A `const` tells the compiler that the name keeps its value.
+`Julia` marks a global constant with `const`. There is no `.qmd` file in the book that uses `const`. So the note "Avoid global variables" reads as if any value defined outside a function slows the function down. It applies only to globals without `const` or a declared type (see the note at the end of this section). In general, a global variable can be bound to a value of any type at any time, so `Julia` cannot know its type when it compiles a function that reads it. That's why reading a global variable slows a function down. By contrast, `const` tells the compiler that the name keeps its value, so the type is known when a function that reads it is compiled. A plain assignment to it is refused; changing it takes a new `const` declaration, after which `Julia` compiles the functions that read it again.
 
-Three versions of the trajectory, the same apart from where `g` comes from:
+Here are three versions of the trajectory, which differ only in where `g` comes from. Let's see how they perform:
 
 ```julia
 g = 9.8           # a global variable
@@ -234,4 +234,7 @@ Each sum, timed after a first call:
 | the constant `const gc = 9.8` | `Float64` | about 17 ms | 16 bytes |
 | the parameter tuple `p` | `Float64` | about 13 ms | 16 bytes |
 
-The global variable makes the function about six times slower and allocates memory on every call. The constant and the parameter tuple are both fast. `const` also says what `p` cannot: that this value is not meant to change. Verzani's choice has its own advantage: everything the function depends on is visible in the call.
+The global variable makes the function about six times slower and allocates memory on every call. The constant and the parameter tuple are both fast. `const` also makes clear that this value is not meant to change, something not obvious if it's passed as a parameter. Verzani's choice has its own advantage: everything the function depends on is visible in the call.
+
+!!! info "Typed globals"
+    Since `Julia` 1.8 a global variable can also be declared with a type: `gt::Float64 = 9.8`. It can still be reassigned, but every value is converted to that type (`gt = 1` stores `1.0`, `gt = "a"` throws a `MethodError`), so the compiler knows its type when it compiles a function that reads it. A copy of `traj_global` that reads `gt` instead of `g` is inferred as `Float64` and runs as fast as `traj_const`: about 17 ms for the 10⁶ calls, with the same small allocation.

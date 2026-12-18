@@ -173,8 +173,8 @@ abs(-2.5) / -2.5 == sign(-2.5)      # true
 | `x % T` | keeps the low bits, so the value wraps around | `200 % Int8` → `-56`, what a cast in C does without a warning |
 | `float(x)` | converts to floating point | `float(3)` → `3.0` |
 | `parse(T, s)`, `string(x)` | converts from and to text | `parse(Int, "42")` → `42`, `string(42)` → `"42"` |
-| `Rational(x)` | the exact value the float holds, as a fraction; its denominator is a power of 2 | `Rational(0.1)` → `3602879701896397//36028797018963968`, `Rational(1/3)` → `6004799503160661//18014398509481984`, `Rational(0.5)` → `1//2` |
-| `rationalize(x)` | the simplest fraction within rounding error of the float | `rationalize(0.1)` → `1//10`, `rationalize(1/3)` → `1//3`, `rationalize(0.333)` → `333//1000` |
+| `Rational(x)` | the exact value the float holds, as a fraction; its denominator is a power of 2 | `Rational(0.1)` → `3602879701896397//36028797018963968`, `Rational(1/3)` → `6004799503160661//18014398509481984`, `Rational(0.5)` → `1//2`; `Rational(0.1) == 0.1` → `true`, the same number exactly |
+| `rationalize(x)` | the simplest fraction within rounding error of the float, or within `tol` if you give one | `rationalize(0.1)` → `1//10`, `rationalize(1/3)` → `1//3`, `rationalize(0.333)` → `333//1000`, `rationalize(3.14159; tol = 0.01)` → `22//7`; `rationalize(0.1) == 0.1` → `false`, because $1/10$ is not the number the float stores |
 | `big(x)` | converts to arbitrary precision | `big(2)^100` → `1267650600228229401496703205376` |
 
 ## Parameters

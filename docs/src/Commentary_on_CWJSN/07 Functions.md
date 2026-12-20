@@ -266,7 +266,7 @@ To keep the list short, the chapter shows the methods of `log` instead:
 methods(log, (Number,), [Base, Base.Math, Base.MPFR, Base.MathConstants])
 ```
 
-The text after it says that `Symbolics`, `IntervalArithmetic` and `ForwardDiff` each extend `log`. But this call lists 8 methods, and it still lists 8 after `using Calculus`. The package methods do exist. The call leaves them out, because it has two filters:
+The text after it says that `Symbolics`, `IntervalArithmetic` and `ForwardDiff` each extend `log`. But this call lists 8 methods, and it still lists 8 even after `using Calculus`. The package methods do exist, it's just that the call leaves them out because of its two filters:
 
 - The second argument, `(Number,)`, keeps only the methods that can take a single number.
 - The third argument, the list of modules, keeps only the methods defined in those modules. All four belong to `Base`, so a method from a package never appears.

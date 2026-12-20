@@ -312,7 +312,7 @@ Some of the number types are composite too: a `Rational` has the fields `num` an
 
 The example defines three methods of `twotox`, for `Integer`, `Real` and `Complex`. Verzani then says that "the latter two are actually already done through `Julia`'s _promotion_ mechanism". What is that mechanism?
 
-_Promotion_ is how `Julia` handles an operation on two numbers of different types: it converts both to a common type, then runs the operation again. This promoted run now works since it is just ordinary multiple dispatch. `Base` has no method of `^` written for an `Int64` and a `Float64`, so `2^4.0` is handled by a general method, which is a single line:
+_Promotion_ is how `Julia` handles an operation on two numbers of different types: it converts both to a common type, then runs the operation again. Both runs are just ordinary multiple dispatch. The promoted run works because `Base` has a method for two numbers of the common type. `Base` has no method of `^` written for an `Int64` and a `Float64`, so `2^4.0` is handled by a general method, which is a single line:
 
 ```julia
 ^(x::Number, y::Number) = ^(promote(x, y)...)
@@ -352,13 +352,13 @@ Promotion plays no part here, because both numbers are already `Int64`. An `Int6
 
 The difference in the second row is that `Julia` can see the exponent in the code itself, before anything runs. An integer exponent typed as a numeric literal is not passed to `^` directly. `Julia` rewrites `2^-3` as a call to a special function, `Base.literal_pow`, which converts the `2` to a float when the exponent is negative, and so computes `2.0^-3`. In `2^n` the code shows only the name `n`, so `Julia` calls `^` with two integers.
 
-If the exponent is a variable that may be negative, make the base a float or a rational or cast the variable to a `Float`:
+If the exponent is a variable that may be negative, make the base a float or a rational, or cast the variable to a `Float64`:
 
 ```julia
 n = -3
-2.0^n       # 0.125
-(2//1)^n    # 1//8
-n::Float64 = -3 # 2^n  returns 0.125
+2.0^n           # 0.125
+(2//1)^n        # 1//8
+2^Float64(n)    # 0.125
 ```
 
 The second form is what `twotox` uses.

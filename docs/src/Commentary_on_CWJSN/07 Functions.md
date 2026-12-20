@@ -241,7 +241,7 @@ The global variable makes the function about six times slower and allocates memo
 
 ## Multiple dispatch
 
-Below are some details about counting the methods of a function created by Claude and edited by me. The results are from Julia 1.13.5. The counts depend on the versions of `Julia` and of the packages, so yours may differ.
+Below are some details about counting the methods of a function, types and promotion created by Claude and edited by me. The results are from Julia 1.13.5. The counts depend on the versions of `Julia` and of the packages, so yours may differ.
 
 ### How many methods does `+` have?
 
@@ -289,3 +289,61 @@ Without the list of modules, four more methods appear after `using Calculus`:
 | `log(x::Complex{<:IntervalArithmetic.Interval})` | `IntervalArithmetic` | complex numbers whose parts are intervals |
 
 Without either filter, `methods(log)` also counts the methods that don't take a single number, such as the logarithm of a matrix, `log(A::AbstractMatrix)`, and the logarithm to a given base, `log(b, x)`.
+
+### Abstract, concrete and composite types
+
+In the `twotox` example Verzani mentions abstract, concrete and composite types. Abstract and concrete types are described in [Number Systems](03 Number Systems.md#Abstract-and-concrete-types). Composite types, the ones with named fields, are described in the `Julia` manual under [Composite Types](https://docs.julialang.org/en/v1/manual/types/#Composite-Types). `Rational`, with the fields `num` and `den`, and `Complex`, with `re` and `im`, are both composite.
+
+### Promotion
+
+The example defines three methods of `twotox`, for `Integer`, `Real` and `Complex`. Verzani then says that "the latter two are actually already done through `Julia`'s _promotion_ mechanism". What is that mechanism?
+
+_Promotion_ is how `Julia` handles an operation on two numbers of different types: it converts both to a common type, then runs the operation again. It is ordinary multiple dispatch. `Base` has no method of `^` written for an `Int64` and a `Float64`, so `2^4.0` is handled by a general method, which is a single line:
+
+```julia
+^(x::Number, y::Number) = ^(promote(x, y)...)
+```
+
+Step by step:
+
+1. `2^4.0` matches only this general method.
+2. `promote(2, 4.0)` returns `(2.0, 4.0)`.
+3. The method calls `^` again, now as `2.0^4.0`.
+4. This time there is a method for two `Float64` values, and it returns `16.0`.
+
+`+` and `*` have general methods of the same form. So `Base` doesn't need a separate method for every pair of number types.
+
+The common type is chosen by `promote_type`, which looks up small rules called `promote_rule`. These are methods too, so a package can add rules for its own types:
+
+| Call | Result |
+| :--- | :--- |
+| `promote_type(Int64, Float64)` | `Float64` |
+| `promote_type(Int64, Rational{Int64})` | `Rational{Int64}` |
+| `promote_type(Rational{Int64}, Float64)` | `Float64` |
+| `promote_type(Int64, ComplexF64)` | `ComplexF64` |
+
+So the `Real` method, `twotox(x::Real) = (2.0)^x`, converts the `2` by hand where promotion would do it anyway: `2^4.0` and `twotox(4.0)` both return `16.0`. The `Complex` method is the same idea, although `Base` has its own methods for a real number to a complex power: `2^(4+0im)` and `twotox(4+0im)` both return `16.0 + 0.0im`.
+
+### `2^-3` and `2^n`
+
+The `Integer` method of `twotox` does change the result. It always returns a rational number, while the plain `2^x` behaves in three different ways:
+
+| `x` | `2^x` | `twotox(x)` |
+| :--- | :--- | :--- |
+| `4` | `16`, an integer | `16//1` |
+| `-3`, typed in the code: `2^-3` | `0.125`, a float | `1//8` |
+| `-3`, the value of a variable: `n = -3; 2^n` | `DomainError` | `1//8` |
+
+Promotion plays no part here, because both numbers are already `Int64`. An `Int64` raised to an `Int64` is expected to return an `Int64`, and $2^{-3} = 1/8$ is not an integer. So `2^n` throws an error.
+
+The difference in the second row is that `Julia` can see the exponent in the code itself, before anything runs. An integer exponent typed as a numeric literal is not passed to `^` directly. `Julia` rewrites `2^-3` as a call to a special function, `Base.literal_pow`, which converts the `2` to a float when the exponent is negative, and so computes `2.0^-3`. In `2^n` the code shows only the name `n`, so `Julia` calls `^` with two integers.
+
+If the exponent is a variable that may be negative, make the base a float or a rational:
+
+```julia
+n = -3
+2.0^n       # 0.125
+(2//1)^n    # 1//8
+```
+
+The second form is what `twotox` uses.

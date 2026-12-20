@@ -312,7 +312,7 @@ Some of the number types are composite too: a `Rational` has the fields `num` an
 
 The example defines three methods of `twotox`, for `Integer`, `Real` and `Complex`. Verzani then says that "the latter two are actually already done through `Julia`'s _promotion_ mechanism". What is that mechanism?
 
-_Promotion_ is how `Julia` handles an operation on two numbers of different types: it converts both to a common type, then runs the operation again. It is ordinary multiple dispatch. `Base` has no method of `^` written for an `Int64` and a `Float64`, so `2^4.0` is handled by a general method, which is a single line:
+_Promotion_ is how `Julia` handles an operation on two numbers of different types: it converts both to a common type, then runs the operation again. This promoted run now works since it is just ordinary multiple dispatch. `Base` has no method of `^` written for an `Int64` and a `Float64`, so `2^4.0` is handled by a general method, which is a single line:
 
 ```julia
 ^(x::Number, y::Number) = ^(promote(x, y)...)
@@ -320,12 +320,12 @@ _Promotion_ is how `Julia` handles an operation on two numbers of different type
 
 Step by step:
 
-1. `2^4.0` matches only this general method.
+1. `2^4.0` matches only this general method (since both fit the abstract type `Number`).
 2. `promote(2, 4.0)` returns `(2.0, 4.0)`.
 3. The method calls `^` again, now as `2.0^4.0`.
 4. This time there is a method for two `Float64` values, and it returns `16.0`.
 
-`+` and `*` have general methods of the same form. So `Base` doesn't need a separate method for every pair of number types.
+`+` and `*` have general methods of the same form. Thus the `promote` mechanism allows `Base` not to need a separate method for every pair of number types.
 
 The common type is chosen by `promote_type`, which looks up small rules called `promote_rule`. These are methods too, so a package can add rules for its own types:
 
@@ -336,7 +336,7 @@ The common type is chosen by `promote_type`, which looks up small rules called `
 | `promote_type(Rational{Int64}, Float64)` | `Float64` |
 | `promote_type(Int64, ComplexF64)` | `ComplexF64` |
 
-So the `Real` method, `twotox(x::Real) = (2.0)^x`, converts the `2` by hand where promotion would do it anyway: `2^4.0` and `twotox(4.0)` both return `16.0`. The `Complex` method is the same idea, although `Base` has its own methods for a real number to a complex power: `2^(4+0im)` and `twotox(4+0im)` both return `16.0 + 0.0im`.
+What Verzani means: the `Real` method, `twotox(x::Real) = (2.0)^x`, converts the `2` by hand where promotion would do it anyway: `2^4.0` and `twotox(4.0)` both return `16.0`. The `Complex` method is the same idea, although `Base` has its own methods for a real number to a complex power: `2^(4+0im)` and `twotox(4+0im)` both return `16.0 + 0.0im`.
 
 ### `2^-3` and `2^n`
 
@@ -352,12 +352,13 @@ Promotion plays no part here, because both numbers are already `Int64`. An `Int6
 
 The difference in the second row is that `Julia` can see the exponent in the code itself, before anything runs. An integer exponent typed as a numeric literal is not passed to `^` directly. `Julia` rewrites `2^-3` as a call to a special function, `Base.literal_pow`, which converts the `2` to a float when the exponent is negative, and so computes `2.0^-3`. In `2^n` the code shows only the name `n`, so `Julia` calls `^` with two integers.
 
-If the exponent is a variable that may be negative, make the base a float or a rational:
+If the exponent is a variable that may be negative, make the base a float or a rational or cast the variable to a `Float`:
 
 ```julia
 n = -3
 2.0^n       # 0.125
 (2//1)^n    # 1//8
+n::Float64 = -3 # 2^n  returns 0.125
 ```
 
 The second form is what `twotox` uses.

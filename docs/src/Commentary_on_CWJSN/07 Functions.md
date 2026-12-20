@@ -238,3 +238,54 @@ The global variable makes the function about six times slower and allocates memo
 
 !!! info "Typed globals"
     Since `Julia` 1.8 a global variable can also be declared with a type: `gt::Float64 = 9.8`. It can still be reassigned, but every value is converted to that type (`gt = 1` stores `1.0`, `gt = "a"` throws a `MethodError`), so the compiler knows its type when it compiles a function that reads it. A copy of `traj_global` that reads `gt` instead of `g` is inferred as `Float64` and runs as fast as `traj_const`: about 17 ms for the 10⁶ calls, with the same small allocation.
+
+## Multiple dispatch
+
+Below are some details about counting the methods of a function created by Claude and edited by me. The results are from Julia 1.13.5. The counts depend on the versions of `Julia` and of the packages, so yours may differ.
+
+### How many methods does `+` have?
+
+Verzani writes that `methods(+)` shows "well over 100" methods when `Julia` is started. How many you see depends on what is loaded at that moment:
+
+| Session | Methods of `+` | What was added |
+| :--- | :--- | :--- |
+| a script, with nothing loaded | 155 | 72 from `Base`, 83 from `LinearAlgebra` |
+| the REPL | 190 | 35 from `Dates`, such as a date plus a number of months |
+| the REPL after `using Pkg` | 192 | 2 from `Pkg` |
+| then `using Calculus` | 942 | 750 from the packages it loads, 513 of them from `Nemo` |
+
+`using Pkg` is often in a `startup.jl` file, so 192 can be the count in a REPL where you have loaded nothing yourself.
+
+`using Calculus` loads `CalculusWithJuliaSquared`, which loads `Nemo`, a computer algebra package used for solving and factoring polynomials. `Nemo` has many number types of its own, and it adds methods of `+` for them and for combinations of them. It's still one function, `+`. Each package adds the methods for its own types, and nothing in `Base` has to change.
+
+### Where are the package methods of `log`?
+
+To keep the list short, the chapter shows the methods of `log` instead:
+
+```julia
+methods(log, (Number,), [Base, Base.Math, Base.MPFR, Base.MathConstants])
+```
+
+The text after it says that `Symbolics`, `IntervalArithmetic` and `ForwardDiff` each extend `log`. But this call lists 8 methods, and it still lists 8 after `using Calculus`. The package methods do exist. The call leaves them out, because it has two filters:
+
+- The second argument, `(Number,)`, keeps only the methods that can take a single number.
+- The third argument, the list of modules, keeps only the methods defined in those modules. All four belong to `Base`, so a method from a package never appears.
+
+Here is what each filter hides:
+
+| Call | Before `using Calculus` | After |
+| :--- | :--- | :--- |
+| `methods(log, (Number,), [Base, Base.Math, Base.MPFR, Base.MathConstants])` | 8 | 8 |
+| `methods(log, (Number,))` | 8 | 12 |
+| `methods(log)` | 25 | 72 |
+
+Without the list of modules, four more methods appear after `using Calculus`:
+
+| Method | Package | Kind of number |
+| :--- | :--- | :--- |
+| `log(a::Num)` | `Symbolics` | symbolic expressions |
+| `log(d::ForwardDiff.Dual{T})` | `ForwardDiff` | dual numbers |
+| `log(x::IntervalArithmetic.Interval{T})` | `IntervalArithmetic` | intervals |
+| `log(x::Complex{<:IntervalArithmetic.Interval})` | `IntervalArithmetic` | complex numbers whose parts are intervals |
+
+Without either filter, `methods(log)` also counts the methods that don't take a single number, such as the logarithm of a matrix, `log(A::AbstractMatrix)`, and the logarithm to a given base, `log(b, x)`.

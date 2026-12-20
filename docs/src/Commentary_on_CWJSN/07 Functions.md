@@ -292,7 +292,21 @@ Without either filter, `methods(log)` also counts the methods that don't take a 
 
 ### Abstract, concrete and composite types
 
-In the `twotox` example Verzani mentions abstract, concrete and composite types. Abstract and concrete types are described in [Number Systems](03 Number Systems.md#Abstract-and-concrete-types). Composite types, the ones with named fields, are described in the `Julia` manual under [Composite Types](https://docs.julialang.org/en/v1/manual/types/#Composite-Types). `Rational`, with the fields `num` and `den`, and `Complex`, with `re` and `im`, are both composite.
+In the `twotox` example Verzani mentions abstract, concrete and composite types. Abstract and concrete types are described in [Number Systems](03 Number Systems.md#Abstract-and-concrete-types).
+
+A _composite type_ is a type made of named parts, called _fields_, each of which holds a value. It is defined with `struct`:
+
+```julia
+struct Point
+    x::Float64
+    y::Float64
+end
+
+p = Point(1, 2)    # Point(1.0, 2.0)
+p.x                # 1.0
+```
+
+Some of the number types are composite too: a `Rational` has the fields `num` and `den`, and a `Complex` has `re` and `im`. Verzani says the distinction between abstract and concrete matters when constructing composite types. That's because the type of each field is declared in the `struct`. With a concrete type such as `Float64`, `Julia` knows exactly what `p.x` is when it compiles a function that reads it. With an abstract type such as `Real` it doesn't, and the function is slower. For more, see [Composite Types](https://docs.julialang.org/en/v1/manual/types/#Composite-Types) in the `Julia` manual.
 
 ### Promotion
 

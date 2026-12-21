@@ -241,7 +241,7 @@ The global variable makes the function about six times slower and allocates memo
 
 ## Multiple dispatch
 
-Below are some details about counting the methods of a function, types and promotion created by Claude and edited by me. The results are from Julia 1.13.5. The counts depend on the versions of `Julia` and of the packages, so yours may differ.
+Below are some details about counting the methods of a function, types, promotion and keyword arguments created by Claude and edited by me. The results are from Julia 1.13.5. The counts depend on the versions of `Julia` and of the packages, so yours may differ.
 
 ### How many methods does `+` have?
 
@@ -362,3 +362,30 @@ n = -3
 ```
 
 The second form is what `twotox` uses.
+
+### The perimeter as a parameter
+
+In "An application of composition and multiple dispatch" Verzani hard codes the perimeter: `height(w) = (20 - 2*w)/2`. The aim of the example is an area that depends on one variable, so that `plot(Area, 0, 10)` can use it. But that doesn't require a fixed 20. The keyword style he recommends in "Parameters, function context (scope), keyword arguments" works here too:
+
+```julia
+Area(w, h) = w * h
+height(w; P = 20) = (P - 2w)/2
+Area(w; P = 20) = Area(w, height(w; P))
+
+Area(5)            # 25.0
+Area(10; P = 40)   # 100.0
+```
+
+`Area` still has two methods, one with two positional arguments and one with a single positional argument. Keyword arguments play no part in choosing the method. So `plot(Area, 0, 10)` works as before, with the default perimeter of 20. For another perimeter, use an anonymous function: `plot(w -> Area(w; P = 40), 0, 20)`.
+
+The perimeter has to be a keyword argument here. As a second positional argument it breaks the example:
+
+```julia
+Area(w, h) = w * h
+height(w, P) = (P - 2w)/2
+Area(w, P) = Area(w, height(w, P))   # replaces Area(w, h)
+
+Area(5, 20)                          # StackOverflowError
+```
+
+`Julia` chooses a method by the number and the types of the positional arguments, not by their names. `Area(w, h)` and `Area(w, P)` both take two arguments of any type, so they are the same method, and the second definition replaces the first. `Area(w, P)` then calls itself again and again until `Julia` runs out of stack space.

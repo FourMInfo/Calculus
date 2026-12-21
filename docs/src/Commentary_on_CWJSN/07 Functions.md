@@ -380,7 +380,16 @@ Area(10; P = 40)   # 100.0
 
 `Area` still has two methods, one with two positional arguments and one with a single positional argument. Keyword arguments play no part in multiple dispatch choosing the method. So `plot(Area, 0, 10)` works as before, with the default perimeter of 20.
 
-In the real world you probably would not hard code the perimeter size at all in the second function and would define it as `Area(w; P) = Area(w, height(w; P))`. Then the perimeter must always be given, and `plot(Area, 0, 10)` throws an `UndefKeywordError`. In either case, if you want to plot with a given perimeter you need to use an anonymous function: `plot(w -> Area(w; P = 40), 0, 20)`.
+Even the default `P = 20` is artificial: it comes from this one problem, and there is no usual perimeter for a rectangle. In the real world you probably would not give a default at all, in either function:
+
+```julia
+height(w; P) = (P - 2w)/2
+Area(w; P) = Area(w, height(w; P))
+```
+
+Then the perimeter must always be given, and `plot(Area, 0, 10)` throws an `UndefKeywordError`.
+
+In either case, if you want to plot with a given perimeter you need to use an anonymous function: `plot(w -> Area(w; P = 40), 0, 20)`.
 
 The perimeter has to be a keyword argument here, as the way we differentiate the two functions is by the number of positional arguments. If we attempted to define the function with the perimeter as the second argument, we would run into an issue:
 

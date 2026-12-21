@@ -365,7 +365,9 @@ The second form is what `twotox` uses.
 
 ### The perimeter as a parameter
 
-In "An application of composition and multiple dispatch" Verzani hard codes the perimeter: `height(w) = (20 - 2*w)/2`. The aim of the example is an area that depends on one variable, so that `plot(Area, 0, 10)` can use it. But that doesn't require a fixed 20. The keyword style he recommends in "Parameters, function context (scope), keyword arguments" works here too:
+In the example section named _An application of composition and multiple dispatch_ Verzani wants to show that multiple dispatch can be based on the number of arguments a function has, not just their type. So he creates an `Area` function that depends on one argument. In defining that function he hard codes the perimeter: `height(w) = (20 - 2*w)/2`, which is an unnatural way to define a function you will want to reuse. He then uses that one-argument function in `plot(Area, 0, 10)` and multiple dispatch chooses the correct function. Can we redefine this function so that it still can be used with only one argument, as in the plot, while making the function more flexible in defining the perimeter?
+
+The keyword style he recommends in _Parameters, function context (scope), keyword arguments_ works here too:
 
 ```julia
 Area(w, h) = w * h
@@ -376,9 +378,11 @@ Area(5)            # 25.0
 Area(10; P = 40)   # 100.0
 ```
 
-`Area` still has two methods, one with two positional arguments and one with a single positional argument. Keyword arguments play no part in choosing the method. So `plot(Area, 0, 10)` works as before, with the default perimeter of 20. For another perimeter, use an anonymous function: `plot(w -> Area(w; P = 40), 0, 20)`.
+`Area` still has two methods, one with two positional arguments and one with a single positional argument. Keyword arguments play no part in multiple dispatch choosing the method. So `plot(Area, 0, 10)` works as before, with the default perimeter of 20.
 
-The perimeter has to be a keyword argument here. As a second positional argument it breaks the example:
+In the real world you probably would not hard code the perimeter size at all in the second function and would define it as `Area(w; P) = Area(w, height(w; P))`. In either case, if you want to plot with a given perimeter you need to use an anonymous function: `plot(w -> Area(w; P = 40), 0, 20)`.
+
+The perimeter has to be a keyword argument here, as the way we differentiate the two functions is by the number of positional arguments. If we attempted to define the function with the perimeter as the second argument, we would run into an issue:
 
 ```julia
 Area(w, h) = w * h

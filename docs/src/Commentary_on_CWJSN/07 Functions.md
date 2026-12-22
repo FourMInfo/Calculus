@@ -409,11 +409,13 @@ Below are some details about generic functions, anonymous functions and operator
 
 ### What is a generic function?
 
-Verzani writes that `Julia` has both _generic_ and _anonymous_ functions, but in this section he doesn't define a generic function. He touches on it earlier, in the section on multiple dispatch, where he calls `+` a generic function and its different implementations _methods_. The [developer documentation](https://docs.julialang.org/en/v1/devdocs/functions/) of `Julia` gives a definition:
+Verzani writes that `Julia` has both _generic_ and _anonymous_ functions. He touches on the subject earlier, in the section on multiple dispatch, where he calls `+` a generic function and its different implementations _methods_. But nowhere does he provide a definition.
+
+The [developer documentation](https://docs.julialang.org/en/v1/devdocs/functions/) of `Julia` does give a definition:
 
 > Every function in Julia is a generic function. A generic function is conceptually a single function, but consists of many definitions, or methods.
 
-So a generic function is one function that can have several methods, and `Julia` chooses which one to run from the arguments. `+`, `log`, `twotox` and `Area` are all generic functions. One method is enough, and more can be added later:
+So a generic function is one function that can have several methods. `Julia` chooses which one to run from the arguments. `+`, `log`, `twotox` and `Area` are all generic functions. One method is enough, and more can be added later:
 
 ```julia
 f(x) = x^2       # f (generic function with 1 method)
@@ -422,13 +424,15 @@ f(x, y) = x*y    # f (generic function with 2 methods)
 
 ### Generic and anonymous functions
 
-The definition says that _every_ function is generic, and that includes the anonymous ones:
+The definition says that _every_ function is generic, so that includes the anonymous ones:
 
 ```julia
 x -> x^2         # #2 (generic function with 1 method)
 ```
 
-The `#2` is a name that `Julia` makes up by numbering, so the number you see may differ. The practical difference between Verzani's two types is the name:
+The `#2` is a name that `Julia` makes up for anonymous functions as they are created, so the number in the name you see may differ.
+
+Perhaps Verzani would have been clearer had he made the distinction between named and anonymous functions. The practical differences between Verzani's two types of functions are:
 
 | Question | `f(x) = x^2` | `a = x -> x^2` |
 | :--- | :--- | :--- |
@@ -436,7 +440,7 @@ The `#2` is a name that `Julia` makes up by numbering, so the number you see may
 | Can you add a method later? | yes: `f(x, y) = x*y` | no: `a(x, y) = x*y` throws an error, "cannot define function a; it already has a value" |
 | Can you reuse the name for something else? | no: `f = 3` throws an error, "invalid assignment to constant" | yes: `a = 3` works |
 
-You add a method by writing another definition with the same name. An anonymous function has no name to use, so it normally stays at one method. That is why it can take the place of a named function when one method is all you need, as in `plot(x -> x^2, 0, 2)`.
+You add a method to a generic function by writing another definition using the same name. An anonymous function has no name to use, so it normally stays at one method. That is why it can take the place of a named function when one method is all you need, as in `plot(x -> x^2, 0, 2)`.
 
 ### Is a function that returns a function an operator?
 

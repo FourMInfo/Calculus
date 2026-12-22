@@ -405,7 +405,7 @@ Area(5, 20)                          # StackOverflowError
 
 ## Other types of functions
 
-Below are some details about generic functions, anonymous functions, operators and closures created by Claude and edited by me. The results are from Julia 1.13.5.
+Below are some details about generic functions, anonymous functions, operators, closures and the cost of naming a function created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### What is a generic function?
 
@@ -520,3 +520,45 @@ _Anonymous_ is about a function not having a name, and _closure_ is about what t
 | `x -> x^2` | anonymous | no, it uses only its own argument |
 | `shifted`, created by `shift_right_named` | named | yes, it carries `f` and `c` |
 | `l`, created by `shift_right_alt` | anonymous | yes, it carries `f` and `c` |
+
+### A variable or a named function: the trade-off
+
+In the warning box Verzani repeats that `Julia` has two types of functions, generic and anonymous. Going by the way `Julia`'s own documentation defines a generic function, that isn't strictly correct. The [manual](https://docs.julialang.org/en/v1/manual/functions/#man-anonymous-functions) says of an anonymous function: "Notice that the result is a generic function, but with a compiler-generated name". The choice the box describes is really between a variable that holds an anonymous function and a named function:
+
+```julia
+shift_right(f; c=0) = x -> f(x - c)
+f(x) = x^2 - 2x
+
+l1 = shift_right(f, c=3)          # a variable that holds an anonymous function
+l2(x) = shift_right(f, c=3)(x)    # a named function
+```
+
+Verzani uses the name `l` for both. He says that the second style "is inefficient, so is not preferred". The reason is that `l1` calls `shift_right` once and keeps the function it returns, while `l2` calls `shift_right` again every time you call `l2`.
+
+So when you define a function by using a function that returns a function, there is a trade-off:
+
+| Style | When is the outer function evaluated? | Can you add methods? |
+| :--- | :--- | :--- |
+| a variable, `l1 = shift_right(f, c=3)` | once, when you define `l1` | no |
+| a named function, `l2(x) = shift_right(f, c=3)(x)` | again on every call of `l2` | yes, for example `l2(x, y) = l2(x) + l2(y)` |
+
+How much the repeated evaluation costs depends on what the outer function does. `shift_right` calculates nothing before it returns the inner function, so here the two styles take the same time. The `secant` function in Verzani's next example is different, because it calculates the slope `m` first:
+
+```julia
+function secant(f, a, b)
+    m = (f(b) - f(a)) / (b - a)    # calculated each time secant is called
+    x -> f(a) + m * (x - a)
+end
+
+s1 = secant(f, 1, 2)          # calculates m once
+s2(x) = secant(f, 1, 2)(x)    # calculates m again on every call
+```
+
+Here are the two styles evaluated at 1000 values of `x`:
+
+| Measurement | `s1`, a variable | `s2`, a named function |
+| :--- | :--- | :--- |
+| calls of `f` | 1002 | 3000 |
+| time when `f` is slow, `f(x) = sum(sin(k*x) for k in 1:100)` | 0.32 ms | 0.98 ms |
+
+Both give the same values, but `s2` takes three times as long. So use a variable, as Verzani advises, unless you need to add methods. If you do need them, use a named function and accept that the outer function is evaluated on every call.

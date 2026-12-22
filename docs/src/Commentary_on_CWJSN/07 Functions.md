@@ -440,11 +440,11 @@ Perhaps Verzani would have been clearer had he made the distinction between name
 | Can you add a method later? | yes: `f(x, y) = x*y` | no: `a(x, y) = x*y` throws an error, "cannot define function a; it already has a value" |
 | Can you reuse the name for something else? | no: `f = 3` throws an error, "invalid assignment to constant" | yes: `a = 3` works |
 
-You add a method to a generic function by writing another definition using the same name. An anonymous function has no name to use, so it normally stays at one method. That is why it can take the place of a named function when one method is all you need, as in `plot(x -> x^2, 0, 2)`.
+You add a method to a named function by writing another definition using the same name. An anonymous function has no name to use, so it normally stays at one method. That is why it can take the place of a named function when one method is all you need, as in `plot(x -> x^2, 0, 2)`.
 
 ### Is a function that returns a function an operator?
 
-In mathematics an _operator_, as Verzani uses the word, turns a function into another function. That describes what goes in and what comes out, while _generic_ describes how the function is defined in `Julia`. So a function can be both. `shift_right` is an operator, because it takes the function `f` and returns a shifted one. It is also a generic function with one method. The function it returns is anonymous:
+In mathematics an _operator_, as Verzani uses the word, turns a function into another function. That describes what goes in and what comes out, not how the function is defined, so an operator can be a named or an anonymous function. `shift_right` is an operator, because it takes the function `f` and returns a shifted one. It is a named function, and the function it returns is anonymous:
 
 ```julia
 shift_right(f; c=0) = x -> f(x - c)    # shift_right (generic function with 1 method)

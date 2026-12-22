@@ -188,7 +188,7 @@ In "Parameters, function context (scope), keyword arguments" and in "The `f(x,p)
 - A _parameter_ is a value that can differ from case to case, even if you usually pass the same one. A keyword default, as in `trajectory(x; g = 9.8, v0 = 200, theta = 45*pi/180, k = 1/2)`, covers the usual value.
 - A _constant_ is a value fixed by nature or by definition. Nobody passes it in, and it belongs in a `const`.
 
-In the trajectory, `v0`, `theta` and `k` are parameters. `g` is a constant, with a nuance that depends on the goal: the acceleration due to gravity at the Earth's surface lies between about 9.78 and 9.83 m/s², standard gravity is 9.80665 m/s² by definition, and on the Moon it is about 1.62 m/s². For a trajectory on the Moon, `g` becomes a parameter, and the named tuple handles that naturally:
+In the trajectory, `v0`, `theta` and `k` are parameters. `g` is a constant, with a nuance that depends on the goal: the acceleration due to gravity at the Earth's surface lies between about 9.78 and 9.83 m/s², standard gravity is 9.80665 m/s² by definition, and on the Moon it is about 1.62 m/s². For a trajectory on the Moon, `g` becomes a parameter, and the named tuple handles that naturally. Here `trajectory` and `p` are the ones defined in the chapter, in "The `f(x,p)` style for parameterization":
 
 ```julia
 trajectory(100, p)                     # 96.7577179163216
@@ -491,6 +491,9 @@ Verzani first mentions closures in a note box, before the section named _Closure
 So a closure is a function that keeps using variables from the place where it was created. `l` is a closure because it carries `f` and `c` with it:
 
 ```julia
+shift_right_alt(f; c=0) = x -> f(x-c)
+f(x) = x^2 - 2x
+
 l = shift_right_alt(f, c=3)
 l(5)       # 0
 
@@ -509,7 +512,7 @@ end
 shift_right_named(f, c=3)(5)    # 0
 ```
 
-_Anonymous_ is about whether a function has a name, and _closure_ is about what it carries with it. All four combinations are possible:
+_Anonymous_ is about a function not having a name, and _closure_ is about what the function carries with it. All four combinations are possible:
 
 | Function | Named or anonymous? | Is it a closure? |
 | :--- | :--- | :--- |

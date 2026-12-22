@@ -442,6 +442,8 @@ Perhaps Verzani would have been clearer had he made the distinction between name
 
 You add a method to a named function by writing another definition using the same name. An anonymous function has no name to use, so it normally stays at one method. That is why it can take the place of a named function when one method is all you need, as in `plot(x -> x^2, 0, 2)`.
 
+The warning box later in that section, which begins "Generic versus anonymous functions", makes the same contrast: it says that `Julia` has two types of functions, generic ones and anonymous ones. Read _generic_ there as _named_. What the box says about reusing names is correct, and the last two rows of the table show it: you can't give the name of a named function to something else, and you can't define a named function with a name that is already a variable.
+
 ### Is a function that returns a function an operator?
 
 In mathematics an _operator_, as Verzani uses the word, turns a function into another function. That describes what goes in and what comes out, not how the function is defined, so an operator can be a named or an anonymous function. `shift_right` is an operator, because it takes the function `f` and returns a shifted one. It is a named function, and the function it returns is anonymous:

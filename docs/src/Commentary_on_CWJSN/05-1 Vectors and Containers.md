@@ -263,7 +263,7 @@ All run on Julia 1.13.3.
 
 The two rules above, duplicates collapse and order is dropped, come from how Base Julia stores a set. This is an implementation detail: using a set never requires understanding this, which is why I placed this section after the previous one. However, how it is stored explains its behavior, so if you are interested, the details follow.
 
-Base (`base/set.jl`) defines `Set` as a `struct` with one field, a `Dict`:
+Base (`base/set.jl`) defines `Set` as a `struct` with one field, a `Dict`. This is Base's own code, shown here to read. Don't run it, because it would replace `Set` in your session:
 
 ```julia
 struct Set{T} <: AbstractSet{T}

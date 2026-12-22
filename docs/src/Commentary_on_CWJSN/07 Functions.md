@@ -405,7 +405,7 @@ Area(5, 20)                          # StackOverflowError
 
 ## Other types of functions
 
-Below are some details about generic functions, anonymous functions and operators created by Claude and edited by me. The results are from Julia 1.13.5.
+Below are some details about generic functions, anonymous functions, operators and closures created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### What is a generic function?
 
@@ -457,3 +457,63 @@ l(5)                                   # 0, the same as f(2)
 ```
 
 `Julia` also calls symbols such as `+` and `<` operators. That is a different use of the word: it's about how they are written, between their arguments.
+
+### Is `shift_right_alt` an anonymous function?
+
+Verzani introduces the arrow notation as a way to create anonymous functions, and then says that `shift_right` could have been defined as:
+
+```julia
+shift_right_alt(f; c=0) = x -> f(x-c)
+```
+
+It's easy to take this to mean that `shift_right_alt` is itself an anonymous function. It isn't. It is a named function that _returns_ an anonymous function. The line has two parts:
+
+- The left side, `shift_right_alt(f; c=0) =`, defines a function named `shift_right_alt`.
+- The right side, `x -> f(x-c)`, is the anonymous function that it returns.
+
+`Julia` shows the difference:
+
+```julia
+f(x) = x^2 - 2x
+
+shift_right_alt            # shift_right_alt (generic function with 1 method)
+shift_right_alt(f, c=3)    # #3 (generic function with 1 method)
+```
+
+The same is true of `shift_right`. The arrow only replaces the inner `function(x) … end`. The outer function is named in both versions.
+
+### What is a closure?
+
+Verzani first mentions closures in a note box, before the section named _Closures_. The box says that functions like `l` "that are returned by other functions also are called _closures_", which makes it sound as if being returned is what makes a function a closure. The reason he gives in the rest of the sentence is the one that matters: the function can use the context of the function that constructs it. The [manual](https://docs.julialang.org/en/v1/manual/methods/#Function-like-objects) of `Julia` describes closures as:
+
+> inner functions that refer to their surrounding environment
+
+So a closure is a function that keeps using variables from the place where it was created. `l` is a closure because it carries `f` and `c` with it:
+
+```julia
+l = shift_right_alt(f, c=3)
+l(5)       # 0
+
+c = 100    # a different c, outside the function
+l(5)       # still 0
+```
+
+Verzani also says that anonymous functions are used to create closures. They often are, but a closure can have a name too:
+
+```julia
+function shift_right_named(f; c=0)
+    shifted(x) = f(x - c)
+    return shifted
+end
+
+shift_right_named(f, c=3)(5)    # 0
+```
+
+_Anonymous_ is about whether a function has a name, and _closure_ is about what it carries with it. All four combinations are possible:
+
+| Function | Named or anonymous? | Is it a closure? |
+| :--- | :--- | :--- |
+| `f(x) = x^2 - 2x` | named | no, it uses only its own argument |
+| `x -> x^2` | anonymous | no, it uses only its own argument |
+| `shifted`, created by `shift_right_named` | named | yes, it carries `f` and `c` |
+| `l`, created by `shift_right_alt` | anonymous | yes, it carries `f` and `c` |

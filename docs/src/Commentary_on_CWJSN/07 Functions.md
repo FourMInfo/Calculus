@@ -402,3 +402,52 @@ Area(5, 20)                          # StackOverflowError
 ```
 
 `Julia` chooses a method by the number and the types of the positional arguments, not by their names. `Area(w, h)` and `Area(w, P)` both take two arguments of any type, so they are the same method, and the second definition replaces the first. `Area(w, P)` then calls itself again and again until `Julia` runs out of stack space.
+
+## Other types of functions
+
+Below are some details about generic functions, anonymous functions and operators created by Claude and edited by me. The results are from Julia 1.13.5.
+
+### What is a generic function?
+
+Verzani writes that `Julia` has both _generic_ and _anonymous_ functions, but in this section he doesn't define a generic function. He touches on it earlier, in the section on multiple dispatch, where he calls `+` a generic function and its different implementations _methods_. The [developer documentation](https://docs.julialang.org/en/v1/devdocs/functions/) of `Julia` gives a definition:
+
+> Every function in Julia is a generic function. A generic function is conceptually a single function, but consists of many definitions, or methods.
+
+So a generic function is one function that can have several methods, and `Julia` chooses which one to run from the arguments. `+`, `log`, `twotox` and `Area` are all generic functions. One method is enough, and more can be added later:
+
+```julia
+f(x) = x^2       # f (generic function with 1 method)
+f(x, y) = x*y    # f (generic function with 2 methods)
+```
+
+### Generic and anonymous functions
+
+The definition says that _every_ function is generic, and that includes the anonymous ones:
+
+```julia
+x -> x^2         # #2 (generic function with 1 method)
+```
+
+The `#2` is a name that `Julia` makes up by numbering, so the number you see may differ. The practical difference between Verzani's two types is the name:
+
+| Question | `f(x) = x^2` | `a = x -> x^2` |
+| :--- | :--- | :--- |
+| What is the name? | `f` is the function's own name | `a` is a variable that holds a function with no name of its own |
+| Can you add a method later? | yes: `f(x, y) = x*y` | no: `a(x, y) = x*y` throws an error, "cannot define function a; it already has a value" |
+| Can you reuse the name for something else? | no: `f = 3` throws an error, "invalid assignment to constant" | yes: `a = 3` works |
+
+You add a method by writing another definition with the same name. An anonymous function has no name to use, so it normally stays at one method. That is why it can take the place of a named function when one method is all you need, as in `plot(x -> x^2, 0, 2)`.
+
+### Is a function that returns a function an operator?
+
+In mathematics an _operator_, as Verzani uses the word, turns a function into another function. That describes what goes in and what comes out, while _generic_ describes how the function is defined in `Julia`. So a function can be both. `shift_right` is an operator, because it takes the function `f` and returns a shifted one. It is also a generic function with one method. The function it returns is anonymous:
+
+```julia
+shift_right(f; c=0) = x -> f(x - c)    # shift_right (generic function with 1 method)
+
+f(x) = x^2 - 2x
+l = shift_right(f, c=3)                # an anonymous function, held by the variable l
+l(5)                                   # 0, the same as f(2)
+```
+
+`Julia` also calls symbols such as `+` and `<` operators. That is a different use of the word: it's about how they are written, between their arguments.

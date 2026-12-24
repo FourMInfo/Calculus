@@ -405,7 +405,7 @@ Area(5, 20)                          # StackOverflowError
 
 ## Other types of functions
 
-Below are some details about generic functions, anonymous functions, operators, closures and the cost of naming a function created by Claude and edited by me. The results are from Julia 1.13.5.
+Below are some details about generic functions, anonymous functions, operators, closures and reusing a returned function created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### What is a generic function?
 
@@ -521,9 +521,9 @@ _Anonymous_ is about a function not having a name, and _closure_ is about what t
 | `shifted`, created by `shift_right_named` | named | yes, it carries `f` and `c` |
 | `l`, created by `shift_right_alt` | anonymous | yes, it carries `f` and `c` |
 
-### A variable or a named function: the trade-off
+### Why assign the returned function to a variable?
 
-In the warning box Verzani repeats that `Julia` has two types of functions, generic and anonymous. Going by the way `Julia`'s own documentation defines a generic function, that isn't strictly correct. The [manual](https://docs.julialang.org/en/v1/manual/functions/#man-anonymous-functions) says of an anonymous function: "Notice that the result is a generic function, but with a compiler-generated name". The choice the box describes is really between a variable that holds an anonymous function and a named function:
+In the warning box Verzani repeats that `Julia` has two types of functions, generic and anonymous. Going by the way `Julia`'s own documentation defines a generic function, that isn't strictly correct. The [manual](https://docs.julialang.org/en/v1/manual/functions/#man-anonymous-functions) says of an anonymous function: "Notice that the result is a generic function, but with a compiler-generated name". The choice the box describes is really between two styles of naming the anonymous function: a variable that holds an anonymous function and a named function:
 
 ```julia
 shift_right(f; c=0) = x -> f(x - c)
@@ -533,32 +533,82 @@ l1 = shift_right(f, c=3)          # a variable that holds an anonymous function
 l2(x) = shift_right(f, c=3)(x)    # a named function
 ```
 
-Verzani uses the name `l` for both. He says that the second style "is inefficient, so is not preferred". The reason is that `l1` calls `shift_right` once and keeps the function it returns, while `l2` calls `shift_right` again every time you call `l2`.
+Verzani says that the second style (a named function) "is inefficient, so is not preferred". His contention is based on this: the variable `l1` calls `shift_right` once and keeps the function it returns, while the named function `l2` calls `shift_right` again every time you call `l2`. [As an aside, note Verzani uses the same name `l` for both]
 
-So when you define a function by using a function that returns a function, there is a trade-off:
+The second style is also redundant. `shift_right(f, c=3)` is already a function that takes `x`, and `l2` only wraps a named function around it. If you want a named function for this one shift, `l2(x) = f(x - 3)` does the same directly.
 
-| Style | When is the outer function evaluated? | Can you add methods? |
+#### What Verzani is building
+
+His steps are easier to follow without the warning box:
+
+1. He starts with a named function in which everything is fixed: `g(x) = f(x - 3)`. It only works for this `f` and a shift of 3.
+2. He then writes `shift_right(f; c=0)`, an operator that takes any function `f` and an adjustable shift `c`.
+3. `shift_right` returns an anonymous function, `x -> f(x - c)`. It is a closure that carries the `f` and the `c` you chose. For another shift you call `shift_right` again and get a new closure.
+4. He assigns the anonymous function to a variable, in his words "for later use".
+
+`shift_right` and the function it returns take different things:
+
+| Call | Takes | Returns |
 | :--- | :--- | :--- |
-| a variable, `l1 = shift_right(f, c=3)` | once, when you define `l1` | no |
-| a named function, `l2(x) = shift_right(f, c=3)(x)` | again on every call of `l2` | yes, for example `l2(x, y) = l2(x) + l2(y)` |
+| `shift_right(f, c=3)` | a function, and the shift `c` | a function |
+| `l1(5)` | a number | a number, `0`, the same as `f(2)` |
 
-How much the repeated evaluation costs depends on what the outer function does. `shift_right` calculates nothing before it returns the inner function, so here the two styles take the same time. The `secant` function in Verzani's next example is different, because it calculates the slope `m` first:
+So `l1(f)` is an error: `f` already went in when `l1` was created, and `l1` now expects a number.
+
+#### Why return a function and not a number?
+
+If you only ever need a number, you don't need an anonymous function:
 
 ```julia
-function secant(f, a, b)
-    m = (f(b) - f(a)) / (b - a)    # calculated each time secant is called
-    x -> f(a) + m * (x - a)
-end
-
-s1 = secant(f, 1, 2)          # calculates m once
-s2(x) = secant(f, 1, 2)(x)    # calculates m again on every call
+shifted(f, x; c=0) = f(x - c)
+shifted(f, 5, c=3)            # 0
 ```
 
-Here are the two styles evaluated at 1000 values of `x`:
+Returning a function pays off when something else needs a function, such as `plot`:
 
-| Measurement | `s1`, a variable | `s2`, a named function |
-| :--- | :--- | :--- |
-| calls of `f` | 1002 | 3000 |
-| time when `f` is slow, `f(x) = sum(sin(k*x) for k in 1:100)` | 0.32 ms | 0.98 ms |
+```julia
+using Calculus                               # for plot
 
-Both give the same values, but `s2` takes three times as long. So use a variable, as Verzani advises, unless you need to add methods. If you do need them, use a named function and accept that the outer function is evaluated on every call.
+plot(shift_right(f, c=3), 0, 6)              # shift_right returns the function that plot needs
+plot(x -> shifted(f, x, c=3), 0, 6)          # here you have to create it yourself
+```
+
+#### When is the variable useful?
+
+You don't need the variable to call the function: `shift_right(f, c=3)(5)` also gives `0`. Verzani's example doesn't show what the variable is for, because he creates `l` and never uses it.
+
+Calibrating thermometers is an example where it makes sense. A thermometer is rarely exact, so you test it once in ice water, which is 0 °C, and once in boiling water, which is 100 °C at sea level. The two readings give you a function that corrects every later reading:
+
+```julia
+function calibrate(ice, boiling)
+    scale = 100 / (boiling - ice)
+    reading -> scale * (reading - ice)
+end
+
+kitchen = calibrate(2, 97)      # shows 2 in ice water and 97 in boiling water
+lab = calibrate(-1, 101)        # shows -1 and 101
+
+kitchen(59)                     # 60.0, the corrected temperature
+kitchen.([21, 40, 59, 78])      # [20.0, 40.0, 60.0, 80.0]
+lab(40)                         # 40.19607843137255
+```
+
+The variable is useful here for three reasons:
+
+- **You calibrate once and use the result many times.** `scale` is calculated once, when you create `kitchen`, and not again for every reading.
+- **You can have several at once.** `kitchen` and `lab` both come from `calibrate`, each with its own fixed values.
+- **The name means something.** `kitchen(59)` says which thermometer the reading came from. `calibrate(2, 97)(59)` gives the same number, but you would have to remember 2 and 97 for every reading.
+
+The `secant` function in Verzani's next example works the same way. The correction is also a straight line through two known points, and `scale` is its slope.
+
+#### Would you want to add methods to `kitchen`?
+
+A named function lets you add methods and a variable doesn't, but that is hardly a reason to use the second style. `kitchen` does one thing, and anything more has a better place:
+
+| What you want | Where it goes |
+| :--- | :--- |
+| correct many readings at once | nothing to add, use the dot: `kitchen.([21, 40, 59])` |
+| calibrate in another way, for example from a list of test readings | a new method of `calibrate`, so that every thermometer can use it |
+| do something with a corrected reading, for example convert it to Fahrenheit | a separate function: `fahrenheit(c) = 9c/5 + 32`, then `fahrenheit(kitchen(59))` gives `140.0` |
+
+A method added to `kitchen` would work only for `kitchen`, and you would have to write it again for `lab`. The function worth extending is `calibrate`, the named function that creates them both.

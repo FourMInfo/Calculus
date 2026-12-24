@@ -451,9 +451,9 @@ In mathematics an _operator_, as Verzani uses the word, turns a function into an
 ```julia
 shift_right(f; c=0) = x -> f(x - c)    # shift_right (generic function with 1 method)
 
-f(x) = x^2 - 2x
-l = shift_right(f, c=3)                # an anonymous function, held by the variable l
-l(5)                                   # 0, the same as f(2)
+h(x) = x^2 - 2x
+l = shift_right(h, c=3)                # an anonymous function, held by the variable l
+l(5)                                   # 0, the same as h(2)
 ```
 
 `Julia` also calls symbols such as `+` and `<` operators. That is a different use of the word: it's about how they are written, between their arguments.
@@ -474,10 +474,10 @@ It's easy to take this to mean that `shift_right_alt` is itself an anonymous fun
 `Julia` shows the difference:
 
 ```julia
-f(x) = x^2 - 2x
+h(x) = x^2 - 2x
 
 shift_right_alt            # shift_right_alt (generic function with 1 method)
-shift_right_alt(f, c=3)    # #3 (generic function with 1 method)
+shift_right_alt(h, c=3)    # #3 (generic function with 1 method)
 ```
 
 The same is true of `shift_right`. The arrow only replaces the inner `function(x) … end`. The outer function is named in both versions.
@@ -492,9 +492,9 @@ So a closure is a function that keeps using variables from the place where it wa
 
 ```julia
 shift_right_alt(f; c=0) = x -> f(x-c)
-f(x) = x^2 - 2x
+h(x) = x^2 - 2x
 
-l = shift_right_alt(f, c=3)
+l = shift_right_alt(h, c=3)
 l(5)       # 0
 
 c = 100    # a different c, outside the function
@@ -509,14 +509,14 @@ function shift_right_named(f; c=0)
     return shifted
 end
 
-shift_right_named(f, c=3)(5)    # 0
+shift_right_named(h, c=3)(5)    # 0
 ```
 
 _Anonymous_ is about a function not having a name, and _closure_ is about what the function carries with it. All four combinations are possible:
 
 | Function | Named or anonymous? | Is it a closure? |
 | :--- | :--- | :--- |
-| `f(x) = x^2 - 2x` | named | no, it uses only its own argument |
+| `h(x) = x^2 - 2x` | named | no, it uses only its own argument |
 | `x -> x^2` | anonymous | no, it uses only its own argument |
 | `shifted`, created by `shift_right_named` | named | yes, it carries `f` and `c` |
 | `l`, created by `shift_right_alt` | anonymous | yes, it carries `f` and `c` |
@@ -527,17 +527,18 @@ In the warning box Verzani repeats that `Julia` has two types of functions, gene
 
 ```julia
 shift_right(f; c=0) = x -> f(x - c)
-f(x) = x^2 - 2x
+h(x) = x^2 - 2x
 
-l1 = shift_right(f, c=3)          # a variable that holds an anonymous function
-l2(x) = shift_right(f, c=3)(x)    # a named function
+l1 = shift_right(h, c=3)          # a variable that holds an anonymous function
+l2(x) = shift_right(h, c=3)(x)    # a named function
+shift_right(h, c=3)(5)            # 0
 ```
 
 Verzani says that the second style (a named function) "is inefficient, so is not preferred". His contention is based on this: the variable `l1` calls `shift_right` once and keeps the function it returns, while the named function `l2` calls `shift_right` again every time you call `l2`. [As an aside, note Verzani uses the same name `l` for both]
 
-The second style is also redundant. `shift_right(f, c=3)` is already a function that takes `x`, and `l2` only wraps a named function around it. If you want a named function for this one shift, `l2(x) = f(x - 3)` does the same directly.
+The second style is also redundant. `shift_right(h, c=3)` is already a function that takes `x`, and `l2` only wraps a named function around it. If you want a named function for this one shift, `l2(x) = h(x - 3)` does the same directly.
 
-#### What Verzani is building
+#### What Verzani is trying to show
 
 His steps are easier to follow without the warning box:
 
@@ -545,15 +546,16 @@ His steps are easier to follow without the warning box:
 2. He then writes `shift_right(f; c=0)`, an operator that takes any function `f` and an adjustable shift `c`.
 3. `shift_right` returns an anonymous function, `x -> f(x - c)`. It is a closure that carries the `f` and the `c` you chose. For another shift you call `shift_right` again and get a new closure.
 4. He assigns the anonymous function to a variable, in his words "for later use".
+5. What he leaves out showing is the last line in the code box above, which shows how to immediately call the returned function without assigning it to a variable. He does show it in his next example, with `secant(f,a,b)(3/2)`.
 
 `shift_right` and the function it returns take different things:
 
 | Call | Takes | Returns |
 | :--- | :--- | :--- |
-| `shift_right(f, c=3)` | a function, and the shift `c` | a function |
-| `l1(5)` | a number | a number, `0`, the same as `f(2)` |
+| `shift_right(h, c=3)` | a function, and the shift `c` | a function |
+| `l1(5)` | a number | a number, `0`, the same as `h(5-3)` |
 
-So `l1(f)` is an error: `f` already went in when `l1` was created, and `l1` now expects a number.
+`l1(h)` is an error: `h` already went in (along with the `c`) when `shift_right` was called to create `l1`, so `l1` now expects a number only.
 
 #### Why return a function and not a number?
 
@@ -561,7 +563,7 @@ If you only ever need a number, you don't need an anonymous function:
 
 ```julia
 shifted(f, x; c=0) = f(x - c)
-shifted(f, 5, c=3)            # 0
+shifted(h, 5, c=3)            # 0
 ```
 
 Returning a function pays off when something else needs a function, such as `plot`:
@@ -569,13 +571,13 @@ Returning a function pays off when something else needs a function, such as `plo
 ```julia
 using Calculus                               # for plot
 
-plot(shift_right(f, c=3), 0, 6)              # shift_right returns the function that plot needs
-plot(x -> shifted(f, x, c=3), 0, 6)          # here you have to create it yourself
+plot(shift_right(h, c=3), 0, 6)              # shift_right returns the function that plot needs
+plot(x -> shifted(h, x, c=3), 0, 6)          # here you have to create it yourself
 ```
 
 #### When is the variable useful?
 
-You don't need the variable to call the function: `shift_right(f, c=3)(5)` also gives `0`. Verzani's example doesn't show what the variable is for, because he creates `l` and never uses it.
+You don't need the variable to call the function. As noted above `shift_right(h, c=3)(5)` also gives `0`. Verzani's example doesn't show what the variable is for, because he creates `l` and never uses it.
 
 Calibrating thermometers is an example where it makes sense. A thermometer is rarely exact, so you test it once in ice water, which is 0 °C, and once in boiling water, which is 100 °C at sea level. The two readings give you a function that corrects every later reading:
 

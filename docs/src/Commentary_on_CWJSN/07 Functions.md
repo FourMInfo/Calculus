@@ -405,7 +405,7 @@ Area(5, 20)                          # StackOverflowError
 
 ## Other types of functions
 
-Below are some details about generic functions, anonymous functions, operators, closures and reusing a returned function created by Claude and edited by me. The results are from Julia 1.13.5.
+Below are some details about generic functions, anonymous functions, operators, closures, reusing a returned function and `Fix2` created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### What is a generic function?
 
@@ -654,3 +654,93 @@ using Calculus                  # for plot
 
 plot(taxi, 0, 20)               # the price for 0 to 20 kilometers
 ```
+
+### `Fix2`: one trajectory for Earth, one for Mars
+
+Verzani mentions that `Base.Fix2` is helpful with the `f(x, p)` form, but doesn't give an example. `Base.Fix2(f, p)` takes a function of two arguments and returns a function of one, with the second argument fixed as `p`. So it is another way to give a function its fixed values, without a `const`. Here it is with the trajectory:
+
+```julia
+function trajectory(x, p)
+    (; g, v0, theta, k) = p
+    a = v0 * cos(theta)
+    (g/(k*a) + tan(theta))*x + (g/k^2)*log(1 - k/a*x)
+end
+
+p = (g = 9.8, v0 = 200, theta = 45*pi/180, k = 1/2)
+
+earth = Base.Fix2(trajectory, p)
+mars = Base.Fix2(trajectory, (; p..., g = 3.73))    # the same values, except for g
+
+earth(100)    # 96.7577179163216, the same as trajectory(100, p)
+mars(100)     # 98.76594773753872
+```
+
+Only `g` is changed here, to show what gravity does. The 3.73 m/s² is the mean surface gravity in NASA's [Mars Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html). On Mars the air resistance `k` would be different too.
+
+`earth` and `mars` each take only `x`, so you can plot them together:
+
+```julia
+using Calculus    # for plot
+
+plot(earth, 0, 250, label = "Earth")
+plot!(mars, 0, 250, label = "Mars")
+```
+
+#### How is this different from `const`?
+
+| Question | `const gc = 9.8` | `Base.Fix2(trajectory, p)` |
+| :--- | :--- | :--- |
+| What is fixed? | the value of a name, for every function that reads it | the second argument, for this one function |
+| Can you have Earth and Mars at once? | not with one name: you need a second constant, and a second function that reads it | yes, `earth` and `mars` use the same `trajectory` |
+| When does it suit? | the value is the same everywhere | the value differs from case to case |
+
+When the value differs from case to case, `Fix2` is the better solution:
+
+- **You write the formula once.** With `const` you would need `g_earth` and `g_mars`, and a copy of `trajectory` for each. With `Fix2` a third planet is one more line.
+- **You can see what the function depends on.** `trajectory` gets everything through `p`, while a function that reads a `const` depends on something defined elsewhere.
+- **You can fix all the values together.** `p` holds `v0`, `theta` and `k` as well as `g`, so a different launch angle on Mars is also one more line.
+
+`const` remains the simpler choice for a value that never changes, such as the speed of light. There is nothing to choose, so there is no reason to pass it in.
+
+These advantages come partly from Verzani's `f(x, p)` form: passing `p` is what saves you the copies of `trajectory`, and `Fix2` then turns it into a function of `x` alone, which you can name and plot.
+
+#### Is it the same as a closure?
+
+In effect, yes. `earth` does what the function returned by `fix_p(p) = x -> trajectory(x, p)` does: it carries `p` with it. Giving `p` a new value afterwards doesn't change `earth`:
+
+```julia
+earth = Base.Fix2(trajectory, p)
+direct = x -> trajectory(x, p)    # reads the global variable p each time you call it
+
+p = (; p..., g = 1.62)            # g on the Moon
+
+earth(100)                        # 96.7577179163216, still Earth
+direct(100)                       # 99.46403092086132, now the Moon
+```
+
+`direct` looks like it does the same thing, but it wasn't created inside another function, so it has no `p` of its own.
+
+#### When `Fix2` doesn't work
+
+`Fix2` fixes the second _positional_ argument. Verzani's first version of the trajectory has only one, `x`. Everything after the semicolon is a keyword argument, and `Fix2` can't fix those. Here is his function, renamed `trajectory_kw` to keep it apart from the one above:
+
+```julia
+function trajectory_kw(x; g = 9.8, v0 = 200, theta = 45*pi/180, k = 1/2)
+    a = v0 * cos(theta)
+    (g/(k*a) + tan(theta))*x + (g/k^2)*log(1 - k/a*x)
+end
+
+Base.Fix2(trajectory_kw, 3.73)(100)      # MethodError: there is no second positional argument
+```
+
+For this version you write the function of `x` yourself:
+
+```julia
+earth = x -> trajectory_kw(x; g = 9.8)
+mars = x -> trajectory_kw(x; g = 3.73)
+
+earth(100)    # 96.7577179163216
+mars(100)     # 98.76594773753872
+```
+
+The results are the same as with `Fix2`. The other values, `v0`, `theta` and `k`, come from the defaults.

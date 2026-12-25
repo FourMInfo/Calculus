@@ -484,7 +484,7 @@ The same is true of `shift_right`. The arrow only replaces the inner `function(x
 
 ### What is a closure?
 
-Verzani first mentions closures in a note box, before the section named _Closures_. The box says that functions like `l` "that are returned by other functions also are called _closures_", which makes it sound as if being returned is what makes a function a closure. The reason he gives in the rest of the sentence is the one that matters: the function can use the context of the function that constructs it. The [manual](https://docs.julialang.org/en/v1/manual/methods/#Function-like-objects) of `Julia` describes closures as:
+Verzani first mentions closures in a note box, before the section named _Closures_ further on. The box says that functions like `l` "that are returned by other functions also are called _closures_", which makes it sound as if being returned is what makes a function a closure. The reason he gives in the rest of the sentence is the one that matters: the function can use the context of the function that constructs it. The [manual](https://docs.julialang.org/en/v1/manual/methods/#Function-like-objects) of `Julia` describes closures as:
 
 > inner functions that refer to their surrounding environment
 
@@ -614,3 +614,43 @@ A named function lets you add methods and a variable doesn't, but that is hardly
 | do something with a corrected reading, for example convert it to Fahrenheit | a separate function: `fahrenheit(c) = 9c/5 + 32`, then `fahrenheit(kitchen(59))` gives `140.0` |
 
 A method added to `kitchen` would work only for `kitchen`, and you would have to write it again for `lab`. The function worth extending is `calibrate`, the named function that creates them both.
+
+### What is `specific_line` for?
+
+Some of the points made in the previous section can be illustrated by Verzani's example. In the section named _Closures_ Verzani creates a function for a specific line:
+
+```julia
+mxplusb(x; m=0, b=0) = m*x + b
+specific_line(m, b) = x -> mxplusb(x; m=m, b=b)
+```
+
+He stops there, without creating a line or using one, so it isn't clear what the example is good for. `specific_line` isn't itself a line. It is the function that creates lines, just as `calibrate` creates `kitchen` and `lab` in the section above. What is missing is a line that means something, for example the price of a taxi ride that costs 12 to start and 3 for every kilometer:
+
+```julia
+taxi = specific_line(3, 12)     # the line 3x + 12
+taxi(10)                        # 42, the price of 10 kilometers
+taxi.([5, 10, 20])              # [27, 42, 72]
+```
+
+Now the variable is useful. The name `taxi` says what the line stands for, and you can have another line, with its own `m` and `b`, for a different taxi company. One reason that applied to `kitchen` doesn't apply here: `calibrate` calculates `scale` once and keeps it, while `specific_line` has nothing to calculate. It only keeps `m` and `b`.
+
+#### Is `mxplusb` an extra step?
+
+For this example, yes. You can write the formula directly in the function that is returned and then move forward as before:
+
+```julia
+direct_line(m, b) = x -> m*x + b
+taxi = direct_line(3, 12)       # the line 3x + 12
+taxi(10)                        # 42
+taxi.([5, 10, 20])              # [27, 42, 72]
+```
+
+Verzani doesn't say why he goes through `mxplusb`. It was already defined earlier in the chapter, as an example of a function with parameters, and here he shows how to turn such a function into one that takes only `x`. That is worth doing when the function with parameters already exists and its formula is longer than `m*x + b`: you use it as it is and don't write the formula a second time.
+
+A function of `x` alone is what `plot` needs:
+
+```julia
+using Calculus                  # for plot
+
+plot(taxi, 0, 20)               # the price for 0 to 20 kilometers
+```

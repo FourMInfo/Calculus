@@ -405,7 +405,7 @@ Area(5, 20)                          # StackOverflowError
 
 ## Other types of functions
 
-Below are some details about generic functions, anonymous functions, operators, closures, reusing a returned function and `Fix2` created by Claude and edited by me. The results are from Julia 1.13.5.
+Below are some details about generic functions, anonymous functions, operators, closures, reusing a returned function and `Fix` created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### What is a generic function?
 
@@ -744,3 +744,57 @@ mars(100)     # 98.76594773753872
 ```
 
 The results are the same as with `Fix2`. The other values, `v0`, `theta` and `k`, come from the defaults.
+
+#### Fixing a third argument with `Fix`
+
+The first example changed only `g`, although the air resistance `k` is different on Mars too. Suppose the trajectory takes both as positional arguments, `g` second and `k` third:
+
+```julia
+function trajectory_gk(x, g, k; v0 = 200, theta = 45*pi/180)
+    a = v0 * cos(theta)
+    (g/(k*a) + tan(theta))*x + (g/k^2)*log(1 - k/a*x)
+end
+```
+
+`Fix2` can fix `g`, but not `k`. Verzani mentions in a note that since `Julia` 1.12 `Fix` can fix an argument in any position. You put the position in braces, so `Base.Fix{3}` fixes the third argument, and `Base.Fix2` is another name for `Base.Fix{2}`:
+
+```julia
+thin_air = Base.Fix{3}(trajectory_gk, 0.01)    # k is fixed, x and g are left
+thin_air(100, 3.73)                            # 99.06308070768523
+```
+
+To get a function of `x` alone, fix `g` as well:
+
+```julia
+earth = Base.Fix2(Base.Fix{3}(trajectory_gk, 0.5), 9.8)
+mars = Base.Fix2(Base.Fix{3}(trajectory_gk, 0.01), 3.73)
+
+earth(100)    # 96.7577179163216, as before
+mars(100)     # 99.06308070768523, it was 98.76594773753872 with the k of the Earth
+```
+
+The atmosphere of Mars is much thinner than ours, so `k` should be much smaller there, but the 0.01 is made up for this example. It isn't a measured value.
+
+The order matters. Once `g` is fixed, only `x` and `k` are left, so `k` is now the second argument and `Fix{3}` no longer finds a third:
+
+```julia
+Base.Fix{3}(Base.Fix2(trajectory_gk, 3.73), 0.01)(100)    # ArgumentError: expected at least 2 arguments to `Fix{3}`, but got 1
+Base.Fix2(Base.Fix2(trajectory_gk, 3.73), 0.01)(100)      # 99.06308070768523
+```
+
+With two values to fix, `x -> trajectory_gk(x, 3.73, 0.01)` is easier to read. And with Verzani's `f(x, p)` form you don't need `Fix{3}` at all: `g` and `k` are both in `p`, so one `Fix2` fixes them together as follows:
+
+```julia
+function trajectory(x, p)
+    (; g, v0, theta, k) = p
+    a = v0 * cos(theta)
+    (g/(k*a) + tan(theta))*x + (g/k^2)*log(1 - k/a*x)
+end
+
+p = (g = 9.8, v0 = 200, theta = 45*pi/180, k = 1/2)
+
+earth = Base.Fix2(trajectory, p)
+earth(100)    # 96.7577179163216
+mars = Base.Fix2(trajectory, (; p..., g = 3.73, k = 0.01))
+mars(100)     # 99.06308070768523
+```

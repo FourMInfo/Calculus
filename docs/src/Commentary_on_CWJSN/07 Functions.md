@@ -893,3 +893,66 @@ end
 open(write_lines, "somefile.txt", "w")    # writes the two lines to the file
 write_lines(stdout)                       # shows them on the screen
 ```
+
+## Function application
+
+Below are some details about piping with anonymous functions and about where else pipes are used created by Claude and edited by me. The results are from Julia 1.13.5.
+
+### Is Verzani's `clamp` pipe one function or two?
+
+Verzani shows how to do the same as `clamp(x, lo, hi)` with pipes and anonymous functions:
+
+```julia
+x, lo, hi = -10, -5, 5
+x |> x -> max(x, lo) |> x -> min(x, hi)    # -5
+```
+
+It looks like three steps in a row, but everything after the first `->` is the body of one function, including the second `|>`. If you leave out the `x |>` at the start, `Julia` shows that there is only one:
+
+```julia
+x -> max(x, lo) |> x -> min(x, hi)         # #15 (generic function with 1 method), your number may differ
+```
+
+So the `x |>` at the start passes `x` to this one function. Inside it, `max(x, lo)` is calculated first and then piped into the second function, `x -> min(x, hi)`. The two `x`s are different variables: the first is the number you pass in, and the second is the result of `max(x, lo)`. Different names make that easier to see:
+
+```julia
+x |> x -> max(x, lo) |> y -> min(y, hi)    # -5
+```
+
+To get two separate functions, one after the other, put each in parentheses:
+
+```julia
+x |> (x -> max(x, lo)) |> (x -> min(x, hi))    # -5
+```
+
+All of these give the same results as `clamp`. Verzani's second version, `x |> Base.Fix2(max, lo) |> Base.Fix2(min, hi)`, has no arrows, so there the steps do run one after the other without parentheses.
+
+### Where else are pipes used?
+
+Passing the result of one step on to the next, also called _chaining_, is a common pattern in data processing. You start with the data and read the steps in the order in which they happen.
+
+The Linux and macOS command line does this with `|`. Here the file `fruit.txt` has one fruit on each line, and the command counts how often each one occurs, with the most frequent first:
+
+```bash
+sort fruit.txt | uniq -c | sort -r
+#    3 pear
+#    2 apple
+#    1 fig
+```
+
+In `Julia` you will often see it in data analysis with the [DataFrames](https://dataframes.juliadata.org/stable/) package, which you have to install to run this example:
+
+```julia
+using DataFrames
+
+sales = DataFrame(fruit = ["pear", "apple", "pear", "fig"], price = [3, 2, 4, 5])
+
+sales |>
+    (d -> subset(d, :price => ByRow(>(2)))) |>       # keep the rows with a price above 2
+    (d -> groupby(d, :fruit)) |>                     # put the rows of each fruit together
+    (d -> combine(d, :price => sum => :total))       # add up the prices of each fruit
+# pear   7
+# fig    5
+```
+
+Each step needs an anonymous function, because `subset`, `groupby` and `combine` take the data and something else as well. It is the same problem as with `max` and `lo` above. That is why packages such as `Chain.jl`, which Verzani mentions, are popular for this kind of work: they pass the data to each step for you.

@@ -405,7 +405,7 @@ Area(5, 20)                          # StackOverflowError
 
 ## Other types of functions
 
-Below are some details about generic functions, anonymous functions, operators, closures, reusing a returned function and `Fix` created by Claude and edited by me. The results are from Julia 1.13.5.
+Below are some details about generic functions, anonymous functions, operators, closures, reusing a returned function, `Fix` and the `do` notation created by Claude and edited by me. The results are from Julia 1.13.5.
 
 ### What is a generic function?
 
@@ -797,4 +797,91 @@ earth = Base.Fix2(trajectory, p)
 earth(100)    # 96.7577179163216
 mars = Base.Fix2(trajectory, (; p..., g = 3.73, k = 0.01))
 mars(100)     # 99.06308070768523
+```
+
+### How does the `do` notation work?
+
+Verzani's example of the `do` notation writes two lines to a file:
+
+```julia
+open("somefile.txt", "w") do io
+    write(io, "Four score and seven\n")
+    write(io, "years ago...\n")
+end
+```
+
+The `\n` at the end of each string is a line break. Verzani leaves it out, and since `write` doesn't add one itself, his version puts everything on one line: `Four score and sevenyears ago...`.
+
+He says that the lines are in the body of an anonymous function and that `io` is its argument. What he doesn't show is why they have to be in a function, and where `io` comes from.
+
+#### Why are the two lines inside a function?
+
+They don't have to be. You can write them as the next lines after `open`, but then you must close the file yourself:
+
+```julia
+io = open("somefile.txt", "w")
+write(io, "Four score and seven\n")
+write(io, "years ago...\n")
+close(io)
+```
+
+With `do`, `open` closes the file for you, so it has something to do both before and after your two lines. If they were ordinary lines following `open`, it would already have finished and couldn't close anything after them. So you give it your lines as a function, and `open` calls that function between opening the file and closing it.
+
+#### Where does `io` come from?
+
+`open` creates it and passes it to your function. This is how `Julia` itself defines the method that takes a function, with comments added. Only read this block, don't run it: you would create an `open` of your own that hides the one in `Julia`, and the examples below would fail.
+
+```julia
+function open(f::Function, args...; kwargs...)
+    io = open(args...; kwargs...)    # opens the file, which creates the handle
+    try
+        f(io)                        # calls your function with the handle
+    finally
+        close(io)                    # always runs, even if your function throws an error
+    end
+end
+```
+
+The `io` after `do` is the parameter of your anonymous function, like the `x` in `x -> x^2`. It gets its value when `open` calls `f(io)`. You choose the name, so `do file` works too, if you then write `write(file, …)`.
+
+`Julia` has other handles that you can write to or read from. They differ in where they lead and who creates them:
+
+| Handle | Where it leads | Who creates it |
+| :--- | :--- | :--- |
+| `stdout`, `stderr`, `stdin` | normally the terminal | `Julia`, when it starts |
+| `IOBuffer()` | memory | you |
+| `open("somefile.txt", "w")` | that file | `open`, when you call it |
+
+#### Writing the function without `do`
+
+You can also write the anonymous function with an arrow and pass it as the first argument. An arrow takes only one expression, so you need `begin … end` to make one expression out of the two lines:
+
+```julia
+open(io -> begin
+    write(io, "Four score and seven\n")
+    write(io, "years ago...\n")
+end, "somefile.txt", "w")
+```
+
+Another way is to use the word `function` and leave out the name:
+
+```julia
+open(function (io)
+    write(io, "Four score and seven\n")
+    write(io, "years ago...\n")
+end, "somefile.txt", "w")
+```
+
+Both write the same file as the version with `do`, but the function now stands in the middle of the call: `"somefile.txt", "w"` comes after its `end`, far from the `open` it belongs to. With `do`, the call stays together on the first line and the function follows it. `do io` takes the place of `io -> begin`, and `Julia` passes the function to `open` as the first argument, even though you write it last.
+
+The function doesn't have to be anonymous. A named one can be used again, for example with a different handle:
+
+```julia
+function write_lines(io)
+    write(io, "Four score and seven\n")
+    write(io, "years ago...\n")
+end
+
+open(write_lines, "somefile.txt", "w")    # writes the two lines to the file
+write_lines(stdout)                       # shows them on the screen
 ```

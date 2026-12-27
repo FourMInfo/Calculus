@@ -906,9 +906,11 @@ The name is older than `Julia`. The [RenderMan specification](https://groups.csa
 
 > clamp clips its first argument so that it lies between min and max
 
-A clamp is a tool that holds something tightly between two jaws, so that it can't move past either of them. It is this visual image which is likely the playful source of this name given it's Pixar who came up with it. So think of the function this way: `min` and `max` are the "jaws", and the result can't be outside them. Graphics needs this function often, for example to keep the brightness of a color within the range that a screen can show.
+A clamp is a tool that holds something tightly between two jaws, so that it can't move past either of them. This visual image is likely the source of the name, and it would suit a film studio like Pixar, although I don't know whether they were the first to use it. So think of the function this way: `min` and `max` are the "jaws", and the result can't be outside them. Graphics needs this function often, for example to keep the brightness of a color within the range that a screen can show.
 
-The `Julia` function `clamp(x, lo, hi)` does the same using `lo` for `min` and `hi` for `max`. The documentation of `Julia` uses the word in this way too, as a verb: "Clamp `x` to lie within range `r`" where `r = [lo,hi]`.
+The `Julia` function `clamp(x, lo, hi)` does the same using `lo` for `min` and `hi` for `max`. The documentation of `Julia` uses the word in this way too, as a verb: "Clamp `x` to lie within range `r`" where `r` is a range of integers, `lo:hi`.
+
+#### Verzani's version with pipes
 
 Verzani shows how to do the same with pipes and anonymous functions:
 

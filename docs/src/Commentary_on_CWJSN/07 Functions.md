@@ -900,14 +900,24 @@ Below are some details about piping with anonymous functions and about where els
 
 ### Is Verzani's `clamp` pipe one function or two?
 
-Verzani shows how to do the same as `clamp(x, lo, hi)` with pipes and anonymous functions:
+#### What is the `clamp` function?
+
+The name is older than `Julia`. The [RenderMan specification](https://groups.csail.mit.edu/graphics/classes/6.838/S97/rispec31_4.pdf) of 1989, from the film studio Pixar, already has a function `clamp(a, min, max)` for computer graphics. It says that:
+
+> clamp clips its first argument so that it lies between min and max
+
+A clamp is a tool that holds something tightly between two jaws, so that it can't move past either of them. It is this visual image which is likely the playful source of this name given it's Pixar who came up with it. So think of the function this way: `min` and `max` are the "jaws", and the result can't be outside them. Graphics needs this function often, for example to keep the brightness of a color within the range that a screen can show.
+
+The `Julia` function `clamp(x, lo, hi)` does the same using `lo` for `min` and `hi` for `max`. The documentation of `Julia` uses the word in this way too, as a verb: "Clamp `x` to lie within range `r`" where `r = [lo,hi]`.
+
+Verzani shows how to do the same with pipes and anonymous functions:
 
 ```julia
 x, lo, hi = -10, -5, 5
 x |> x -> max(x, lo) |> x -> min(x, hi)    # -5
 ```
 
-It looks like three steps in a row, but everything after the first `->` is the body of one function, including the second `|>`. If you leave out the `x |>` at the start, `Julia` shows that there is only one:
+This looks like three steps in a row, but everything after the first `->` is the body of one function, including the second `|>`. If you leave out the `x |>` at the start, `Julia` shows that there is only one:
 
 ```julia
 x -> max(x, lo) |> x -> min(x, hi)         # #15 (generic function with 1 method), your number may differ
@@ -926,16 +936,6 @@ x |> (x -> max(x, lo)) |> (x -> min(x, hi))    # -5
 ```
 
 All of these give the same results as `clamp`. Verzani's second version, `x |> Base.Fix2(max, lo) |> Base.Fix2(min, hi)`, has no arrows, so there the steps do run one after the other without parentheses.
-
-#### Where does the name `clamp` come from?
-
-A clamp is a tool that holds something tightly between two jaws, so that it can't move past either of them. The function does the same with a number: `lo` and `hi` are the jaws, and the result can't be outside them. The documentation of `Julia` uses the word in this way too, as a verb: "Clamp `x` to lie within range `r`".
-
-The name is older than `Julia`. The [RenderMan specification](https://groups.csail.mit.edu/graphics/classes/6.838/S97/rispec31_4.pdf) of 1989, from the film studio Pixar, already has a function `clamp(a, min, max)` for computer graphics. It says that:
-
-> clamp clips its first argument so that it lies between min and max
-
-Graphics needs this often, for example to keep the brightness of a color within the range that a screen can show. I haven't found a source that says who chose the name first, or why. The comparison with the tool is the obvious explanation, not a documented one.
 
 ### Where else are pipes used?
 

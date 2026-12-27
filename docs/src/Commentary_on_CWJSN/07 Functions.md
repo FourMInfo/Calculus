@@ -927,6 +927,16 @@ x |> (x -> max(x, lo)) |> (x -> min(x, hi))    # -5
 
 All of these give the same results as `clamp`. Verzani's second version, `x |> Base.Fix2(max, lo) |> Base.Fix2(min, hi)`, has no arrows, so there the steps do run one after the other without parentheses.
 
+#### Where does the name `clamp` come from?
+
+A clamp is a tool that holds something tightly between two jaws, so that it can't move past either of them. The function does the same with a number: `lo` and `hi` are the jaws, and the result can't be outside them. The documentation of `Julia` uses the word in this way too, as a verb: "Clamp `x` to lie within range `r`".
+
+The name is older than `Julia`. The [RenderMan specification](https://groups.csail.mit.edu/graphics/classes/6.838/S97/rispec31_4.pdf) of 1989, from the film studio Pixar, already has a function `clamp(a, min, max)` for computer graphics. It says that:
+
+> clamp clips its first argument so that it lies between min and max
+
+Graphics needs this often, for example to keep the brightness of a color within the range that a screen can show. I haven't found a source that says who chose the name first, or why. The comparison with the tool is the obvious explanation, not a documented one.
+
 ### Where else are pipes used?
 
 Passing the result of one step on to the next, also called _chaining_, is a common pattern in data processing. You start with the data and read the steps in the order in which they happen.

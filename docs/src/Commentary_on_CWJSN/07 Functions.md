@@ -829,7 +829,7 @@ With `do`, `open` closes the file for you, so it has something to do both before
 
 #### Where does `io` come from?
 
-`open` creates it and passes it to your function. This is how `Julia` itself defines the method that takes a function, with comments added. Only read this block, don't run it: you would create an `open` of your own that hides the one in `Julia`, and the examples below would fail.
+`open` creates it and passes it to your function. This is how `Julia` itself defines the method that takes a function, with comments added. Only read this block, don't run it (the reason is below):
 
 ```julia
 function open(f::Function, args...; kwargs...)
@@ -841,6 +841,14 @@ function open(f::Function, args...; kwargs...)
     end
 end
 ```
+
+Why shouldn't you run it? `open` belongs to `Base`, the part of `Julia` that is loaded automatically. Writing `function open(…)` yourself doesn't add a method to that `open`. It creates a new function with the same name, which hides the real one. Yours has only this one method, so its first line, which calls `open` with just the file name and the mode, no longer finds a method that opens a file:
+
+```julia
+open("somefile.txt", "w")    # after running the block: MethodError: no method matching open(::String, ::String)
+```
+
+The real one is still there as `Base.open`, and restarting `Julia` brings the normal `open` back.
 
 The `io` after `do` is the parameter of your anonymous function, like the `x` in `x -> x^2`. It gets its value when `open` calls `f(io)`. You choose the name, so `do file` works too, if you then write `write(file, …)`.
 

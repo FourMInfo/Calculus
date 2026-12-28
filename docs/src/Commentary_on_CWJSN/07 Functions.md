@@ -968,3 +968,138 @@ sales |>
 ```
 
 Each step needs an anonymous function, because `subset`, `groupby` and `combine` take the data and something else as well. It is the same problem as with `max` and `lo` above. That is why packages such as `Chain.jl`, which Verzani mentions, are popular for this kind of work: they pass the data to each step for you.
+
+## CWJSN functions: Questions
+
+Values marked * were not in my REPL session; they were added afterwards by Claude to complete the comparison. As always, try to answer on your own before looking at the answers.
+
+| Q | Question (CWJSN) | My Julia → result | Answer | Why |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | State the domain and range of $f(x) = \lvert x + 2\rvert$ | answered by reasoning, not run | Domain is all real numbers, range is all non-negative numbers | every real $x$ has an absolute value, which is never negative, and every $y \ge 0$ is reached, at $x = y - 2$. So a range of all real numbers is too large. A domain of only non-negative numbers is too small: $x = -5$ gives $\lvert -5 + 2\rvert = 3$ |
+| 2 | State the domain and range of $f(x) = 1/(x-2)$ | answered by reasoning, not run | Domain is all real numbers except $2$, range is all real numbers except $0$ | at $x = 2$ you would divide by 0, and 1 divided by a number is never 0. Every other $y$ is reached, at $x = 2 + 1/y$. The choice with all real numbers for both leaves out neither exception. The two choices with non-negative domains leave out numbers that are allowed: $x = -1$ gives $-1/3$ |
+| 3 | Which of these functions has a domain of all real $x$, but a range of $x > 0$: $2^x$, $1/x^2$, $\lvert x\rvert$ or $\sqrt{x}$? | answered by reasoning, not run | $f(x) = 2^x$ | $2^x$ is defined for every $x$ and always positive: for a negative $x$ it is a fraction, as in $2^{-10} = 1/1024$. $1/x^2$ has the right range, but isn't defined at 0. $\lvert x\rvert$ has the right domain, but is 0 at 0. $\sqrt{x}$ fails on both: it needs $x \ge 0$, and it is 0 at 0 |
+| 4a | From the graph, what is the domain of the `floor` function? | answered by reasoning, not run | The entire real line | every number can be rounded down, integers included: `floor(3)` → `3`\*. On the graph, each bar begins with a filled point, so no $x$ is left out |
+| 4b | From the graph, what is the range of the `floor` function? | answered by reasoning, not run | The integers | the bars lie only at whole-number heights, and every integer $k$ is reached, since `floor(k)` is `k`. A number such as 2.5 is never a result. At the moment the chapter's page marks this answer as incorrect and accepts "The entire real line", which is a mistake in the page |
+| 5 | Which of these commands will make a function for $f(x) = \sin(x + \pi/3)$: `f = sin(x + pi/3)`, `function f(x) = sin(x + pi/3)`, `f(x)  = sin(x + pi/3)`, `f: x -> sin(x + pi/3)` or `f x = sin(x + pi/3)`? | `f = sin(x + pi/3)` → `ERROR: UndefVarError: x not defined in Main`\*; `function f(x) = sin(x + pi/3)` → `ERROR: ParseError` (unexpected `=`)\*; `f: x -> sin(x + pi/3)` → `ERROR: UndefVarError: f not defined in Main`\*; `f x = sin(x + pi/3)` → `ERROR: ParseError` (extra tokens after end of expression)\* | `f(x)  = sin(x + pi/3)` | the short form is the name, the argument in parentheses, `=` and the body. `f = …` calculates a number and needs an `x` that already has a value. `function` goes with a body that closes with `end`, without the `=`. `f: x -> …` is mathematical notation: `Julia` reads the colon as a range that starts at `f` |
+| 6 | Which of these commands will create a function for $f(x) = (1 + x^2)^{-1}$: `f(x) = (1 + x^2)^(-1)`, `function f(x) = (1 + x^2)^(-1)`, `f(x) := (1 + x^2)^(-1)`, `f[x] =  (1 + x^2)^(-1)` or `def f(x): (1 + x^2)^(-1)`? | `f(x) := (1 + x^2)^(-1)` → `ERROR: syntax: unsupported assignment operator ":="`\*; `f[x] = (1 + x^2)^(-1)` → `ERROR: UndefVarError: x not defined in Main`\*; `def f(x): (1 + x^2)^(-1)` → `ERROR: ParseError` (extra tokens after end of expression)\* | `f(x) = (1 + x^2)^(-1)` | as in Q5. Square brackets are for the entries of a container, so `f[x] = …` tries to change entry `x` of `f`. `def` is how `Python` defines a function |
+| 7 | Will `phone_plan(x) = x < 500 ? 30.0 : 30 + 0.10 * (x-500)` create a function that is $30$ for $x < 500$ and $30 + 0.10 \cdot (x-500)$ otherwise? | `phone_plan(50)`, `phone_plan(499)` and `phone_plan(500)` → `30.0`; `phone_plan(501)` → `30.1`; `phone_plan(505)` → `30.5`; with parentheses added, `phone_plan(x) = x < 500 ? 30.0 : (30 + 0.10) * (x-500)`: `phone_plan(500)` → `0.0` | Yes | `*` binds more tightly than `+`, so the last part means `30 + (0.10 * (x-500))`, as in the formula. My second version shows what the function is _not_ doing: there the whole `30.1` is multiplied by `x-500`, which is 0 at 500. The two versions agree at 501, where `x-500` is 1, so it takes 505 to tell them apart: the second version would give 150.5 |
+| 8 | `max(0, x)` is `0` if `x` is negative, but otherwise takes the value of `x`. Is `a_max(x) = x < 0 ? x : 0.0` the same? | the corrected version, `a_max(x) = x < 0 ? 0.0 : x`: `a_max(10)` → `10`, `a_max(-10)` → `0.0`; the chapter's version: `a_max(10)` → `0.0`\*, `a_max(-10)` → `-10`\* | No | the chapter's version has the two results the wrong way round: it keeps the negative numbers and turns the positive ones into 0 |
+| 9a | Does `a_normal(x; mu=0, sigma=1) = 1/sqrt(2pi*sigma) * exp(-(1/2)*(x-mu)^2/sigma)` implement the normal distribution, with the default values $\mu = 0$ and $\sigma = 1$? | answered by reasoning, not run | Yes | the body is the chapter's formula written in `Julia`, and the defaults are after the semicolon. In this formula $\sigma$ stands where the variance usually does, so it is not the standard deviation |
+| 9b | What value of $\mu$ is used if the function is called as `f(x, sigma=2.7)`, as `f(x, mu=70)` and as `f(x, mu=70, sigma=2.7)`? | answered by reasoning, not run | 0, 70 and 70 | you read it off the call: if `mu` is given, that value is used, and if not, the default. Keyword arguments are matched by name, so their order doesn't matter: `a_normal(1, sigma=2.7, mu=70) == a_normal(1, mu=70, sigma=2.7)` → `true`\*. The chapter writes `f`, the name in the formula, but to run the calls you need the name in the code, `a_normal` |
+| 10a | With a comma in place of the semicolon, `C(x, mu=0, sigma=1) = …`, what value of `mu` is used by `C(1, 70, 2.7)`, by `C(1, 70)` and by `C(1)`? | `C(x, mu=0, sigma=1) = 1/sqrt(2pi*sigma) * exp(-(1/2)*(x-mu)^2/sigma)` → `C (generic function with 3 methods)`; the calls answered by reasoning, not run | 70, 70 and 0 | these are positional arguments, so `mu` is always the second one. See [How many methods default values create](#How-many-methods-default-values-create) below |
+| 10b | Will the call `C(1, mu=70)` use a value of `70` for `mu`? | `C(1, mu=70)` → `ERROR: MethodError: no method matching C(::Int64; mu::Int64)`, `This method does not support all of the given keyword arguments (and may not support any).` | No, there will be an error that the function does not accept keyword arguments | the name of a positional argument can't be used in the call. To set `mu`, write `C(1, 70)` |
+| 11 | `klamp(x, a, b) = x < a ? a : (x > b ? b : x)` mirrors the built-in `clamp`. Can you tell what it does? | `klamp(5, 1, 5)` → `5`; `klamp(3, 1, 5)` → `3`\*; `klamp(5, 6, 10)` → `6`; `klamp(5, 0, 4)` → `4` | If `x` is in `[a,b]` it returns `x`, otherwise it returns `a` when `x` is less than `a` and `b` when `x` is greater than `b` | the results `6` and `4` rule out the choice with `NaN`. They also rule out `max(min(x,a),b)`, which gives `10`\* for `klamp(5, 6, 10)`: it has `a` and `b` the wrong way round, and `max(min(x,b),a)` would be right. See also [Is Verzani's `clamp` pipe one function or two?](#Is-Verzani's-clamp-pipe-one-function-or-two?) |
+| 12 | What happens if you forget the extra parentheses in `(sin ∘ cos)(pi/4)` and call `sin ∘ cos(pi/4)`? | `(sin ∘ cos)(pi/4)` → `0.6496369390800625`; `sin ∘ cos(pi/4)` → `sin ∘ 0.7071067811865476`; `(sin ∘ cos(pi/4))(1)` → `ERROR: MethodError: objects of type Float64 are not callable.` | You get a `generic` function, but this won't be callable. If tried, it will give a method error | `cos(pi/4)` is calculated first, and `∘` then joins `sin` to that number without checking that it is a function. So creating the composition works, and only calling it fails. At the moment the chapter's page accepts "You get a `MethodError`" instead, but as you see, the line itself gives no error. The chapter's note then uses `sc = sin ∘ cos`: see [Reusing the name of a function](#Reusing-the-name-of-a-function) below |
+| 13 | What is the value of `1 \|> sin \|> cos`? | `1 \|> sin \|> cos` → `0.6663667453928805`; `cos(sin(1))` → `0.6663667453928805`\*; `sin(cos(1))` → `0.5143952585235492` | It is `0.6663667453928805`, the same as `cos(sin(1))` | a pipe works from left to right, so `sin` is applied first. In a composition the function on the right is applied first, so the same calculation is `(cos ∘ sin)(1)` |
+| 14 | What is output by `fn = !iseven` followed by `fn(3)`? | `fn = !iseven` → `!iseven`; `fn(3)` → `true`; as a named function, `fn(x) = !iseven(x)`: `fn(3)` → `true` | `true` | 3 is not even. The two versions use `!` differently: `!iseven` turns the function into a new function, while `!iseven(x)` calls `iseven` first and reverses its result. The first is useful when you pass it on to another function: `filter(!iseven, 1:6)` → `[1, 3, 5]`\* |
+| 15a | Repeat the secant method two more times to find a better approximation for $\sqrt{2}$. What is the value of `c` found? | `c = secant_intersection(f, a, b)` → `4//3`; `d = secant_intersection(f, c, b)` → `7//5`; `e = secant_intersection(f, c, d)` → `58//41`; using 2 again, `secant_intersection(f, d, b)` → `24//17` | `58//41` | each step uses the last two points, not the first ones again: see [Which two points the secant method uses](#Which-two-points-the-secant-method-uses) below |
+| 15b | How small is the value of $f(c)$ for this value? | `f(e)` → `2//1681`; `float(f(e))` → `0.001189767995240928` | 0.00119 | the fraction shows more than the decimal: $58^2 = 3364$ is just 2 more than $2 \cdot 41^2 = 3362$, and $41^2 = 1681$ |
+| 15c | How close is this answer to the true value of $\sqrt{2}$? | `e - sqrt(2)` → `0.00042058396836819334` | about 4 parts in 10,000 | you can read it off: the 4 is in the fourth decimal place. "This answer" means `c` (my `e`), not $f(c)$ from the question before. The other choices are the distances at other steps: 8 parts in 100 for `4//3`, 1 part in 100 for `7//5`, and 2 parts in 1,000,000 for `816//577`, one step further |
+
+### How many methods default values create
+
+The chapter says that `B(w, h=5) = w * h` "Actually creates two functions". In `Julia`'s terms it is one function with two methods, and two is only the count for one default value. The rule is one method for each default value, plus one for the call that gives every argument:
+
+```julia
+B(w, h=5) = w * h              # B (generic function with 2 methods)
+C(x, mu=0, sigma=1) = 1/sqrt(2pi*sigma) * exp(-(1/2)*(x-mu)^2/sigma)
+                               # C (generic function with 3 methods)
+```
+
+The three methods of `C` are `C(x)`, `C(x, mu)` and `C(x, mu, sigma)`. The shorter ones pass the call on with the defaults filled in: `C(x)` calls `C(x, 0, 1)`, and `C(x, mu)` calls `C(x, mu, 1)`.
+
+There is no method for "`sigma` but not `mu`", because arguments can be left out only from the right. To set `sigma` you have to give `mu` as well, even when you want its default:
+
+```julia
+C(1, 0, 2.7)                   # 0.20174523208589615
+```
+
+With a semicolon, as in `a_normal`, there is only one method, and you can set either argument by its name.
+
+### Reusing the name of a function
+
+In a note, the chapter says that you can "define a function `sc = sin ∘ cos`" and then call `sc(pi/4)`. That works, but `sc` is a variable whose value is a function, not a named function (see [Generic and anonymous functions](#Generic-and-anonymous-functions)). The difference shows when you use the name again. First the variable:
+
+```julia
+sc = sin ∘ cos
+sc(pi/4)                       # 0.6496369390800625
+sc = 10                        # accepted without a warning
+sc(pi/4)                       # ERROR: MethodError: objects of type Int64 are not callable.
+sc(x) = (sin ∘ cos)(x)         # ERROR: cannot define function sc; it already has a value
+```
+
+The composed function is gone, but the name stays behind like a bone in your throat: `sc` is a variable now, and until you restart `Julia` you can't use it for a named function. That is one reason I don't like the variable option. Now a named function:
+
+```julia
+sin_cos(x) = (sin ∘ cos)(x)
+sin_cos = 10                   # ERROR: invalid assignment to constant Main.sin_cos. This redefinition may be permitted using the `const` keyword.
+sin_cos(pi/4)                  # 0.6496369390800625
+```
+
+The function is protected, and it still works. Only the error message is disconcerting, because nobody wrote `const`. But when you define a named function, `Julia` makes its name a constant. The hint about `const` is not a way to keep your function; it tells you how to replace it on purpose.
+
+#### What does `const` do to the function?
+
+It doesn't change the function. It only makes the name refer to something else. To see that the function still exists, give it a second name first, and also define another function that uses it:
+
+```julia
+other = sin_cos                # a second name for the same function
+user(x) = sin_cos(x) + 1       # a function that uses sin_cos
+
+const sin_cos = pi/4           # 0.7853981633974483: the name now belongs to a number
+sin_cos(pi/4)                  # ERROR: MethodError: objects of type Float64 are not callable.
+other(pi/4)                    # 0.6496369390800625: the function still works
+other                          # sin_cos (generic function with 1 method)
+user(pi/4)                     # ERROR: MethodError: objects of type Float64 are not callable.
+```
+
+The function still calls itself `sin_cos`, although that name now belongs to a number. `user` no longer works, because it looks up `sin_cos` by name and finds the number. Without the second name there would be no way left to call the function. With it, you can undo the change:
+
+```julia
+const sin_cos = other
+sin_cos(pi/4)                  # 0.6496369390800625
+user(pi/4)                     # 1.6496369390800625
+```
+
+#### Why does `const` work when `=` doesn't?
+
+It looks like a strange loophole: `sin_cos = other` gives the same "invalid assignment to constant" error as before, but `const sin_cos = other` is accepted. The two ask for different things:
+
+- An assignment, `sin_cos = other`, puts another value under the name. A constant is a promise that this won't happen, and `Julia` relies on that promise when it compiles functions such as `user`. So it refuses.
+- A new declaration, `const sin_cos = other`, says that from now on the name is this constant instead. `Julia` then knows that whatever was compiled with the old one is out of date, and compiles it again when it is next used.
+
+So it is less a loophole than a safety catch: you can replace a constant, but you have to say that you mean it. The [manual](https://docs.julialang.org/en/v1/manual/variables-and-scoping/#Constants) says that replacing a constant without `const` is not allowed, and that:
+
+> All other definitions of constants are permitted, but may cause significant re-compilation
+
+This is new in `Julia` 1.12. Before that, a constant could only be redefined with a value of the same type, so a function could not become a number. It is useful in the REPL or in a notebook, where you try things out and change your mind. In a program there is rarely a reason to do it.
+
+### Which two points the secant method uses
+
+The chapter gives the first step and asks you to repeat the method two more times, but doesn't say which points to use. Each step uses the last two, so the starting points drop out one after the other:
+
+| Step | Points used | Result |
+| :--- | :--- | :--- |
+| 1 | 1 and 2 | `4//3` |
+| 2 | 2 and `4//3` | `7//5` |
+| 3 | `4//3` and `7//5` | `58//41` |
+
+```julia
+secant_intersection(f, a, b) = b - f(b) * (b - a) / (f(b) - f(a))
+f(x) = x^2 - 2
+
+a, b = 1//1, 2//1
+c = secant_intersection(f, a, b)    # 4//3
+d = secant_intersection(f, b, c)    # 7//5
+e = secant_intersection(f, c, d)    # 58//41
+```
+
+The order of the two points makes no difference, because the line through them is the same: `secant_intersection(f, c, b)` also gives `7//5`.
+
+On my first try at step 3 I used 2 again instead of `4//3`:
+
+```julia
+secant_intersection(f, d, b)        # 24//17
+```
+
+This is not a wrong calculation, and it also approaches $\sqrt{2}$, only more slowly: `24//17` is about 0.0024 too small, while `58//41` is about 0.0004 too large. Keeping the old point is what a related method, called _false position_, does here. It always keeps two points with the root between them. Both `4//3` and `7//5` are smaller than $\sqrt{2}$, so it would have to keep 2. The secant method doesn't check where the root is and always takes the two newest points.

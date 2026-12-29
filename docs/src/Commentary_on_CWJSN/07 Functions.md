@@ -1155,3 +1155,35 @@ find_zero(x -> g(x) - 2, (1, 2))     # 1.4142135623730951
 `g - 2` gives a `MethodError`, just like `h - g`: `-` has no method for a function and a number either.
 
 My first example was the special case where the question has no interesting answer: if `h` and `g` are the same function, every $x$ is a solution.
+
+### [What is a square degree?](@id what-is-a-square-degree)
+
+The question about counting stars says:
+
+> A square degree is a unit of a solid angle. An entire sphere has a solid angle of $4\pi$ and $4\pi \cdot (180/\pi)^2$ square degrees.
+
+This gives the size of the whole sphere twice, in two different units, but leaves out the name of the first one. It should say that the sphere has a solid angle of $4\pi$ _steradians_, which is $4\pi \cdot (180/\pi)^2$ square degrees.
+
+An ordinary angle measures how wide something looks from where you stand. A solid angle measures how much of your whole view it covers, so it is the same idea for an area instead of a width. For stars, it is the size of a patch of sky.
+
+| | Ordinary angle | Solid angle |
+| :--- | :--- | :--- |
+| Natural unit | radian: arc length on a circle of radius 1 | steradian: area on a sphere of radius 1 |
+| Everything | full circle: $2\pi$ radians | full sphere: $4\pi$ steradians |
+| Everyday unit | degree | square degree: a tiny patch 1° wide and 1° high |
+
+The $4\pi$ comes from the surface area of a sphere, $4\pi r^2$, with $r = 1$.
+
+The $(180/\pi)^2$ converts steradians to square degrees. One radian is $180/\pi$ degrees, about 57.3. A small patch has a width and a height, and both have to be converted, so the factor is used twice. It is the same with any area: 1 m is 100 cm, but 1 m² is $100^2 = 10000$ cm².
+
+```julia
+180/pi                               # 57.29577951308232: degrees in one radian
+(180/pi)^2                           # 3282.806350011744: square degrees in one steradian
+4pi * (180/pi)^2                     # 41252.96124941928: square degrees in the whole sphere
+```
+
+For comparison, the full moon is about half a degree wide and covers only about 0.2 square degrees.
+
+The question needs this because $N(m)$ is the number of stars in _one_ square degree. For the whole sky you multiply it by the number of square degrees in the sky, `total_square_degrees`. For the star cluster you multiply by 5 instead, because the photograph covers 5 square degrees.
+
+The whole sphere includes the half of the sky that is below your horizon, so from one place you can see only about half of that number at a time.

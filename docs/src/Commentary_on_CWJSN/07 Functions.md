@@ -1209,3 +1209,55 @@ For comparison, the full moon is about half a degree wide and covers only about 
 The question needs this because $N(m)$ is the number of stars in _one_ square degree. For the whole sky you multiply it by the number of square degrees in the sky, `total_square_degrees`. For the star cluster you multiply by 5 instead, because the photograph covers 5 square degrees.
 
 The whole sphere includes the half of the sky that is below your horizon, so from one place you can see only about half of that number at a time.
+
+### What is wrong with the star cluster question?
+
+The second part of the question about counting stars says:
+
+> A photograph is taken of a faint star cluster covering 5 square-degrees of space. The cluster contains stars of magnitude between $11.0$ and $15.0$. The stars seen in the photograph number $5237$. The astronomer estimates there are $5237$ _minus_ the expected number of stars in this cluster. What did she estimate?
+
+I got the answer the chapter accepts mechanically, just by following the wording:
+
+```julia
+q(m) = -0.0003*m^3 + 0.0019*m^2 + 0.484*m - 3.82
+N(m) = 10.0^(q(m))
+expected = (N(15) - N(11)) * 5       # 3472.680675894846
+5237 - expected                      # 1764.319324105154
+```
+
+But it made no sense to me. If she photographed the cluster, how can there be more stars in the photograph than in the cluster? And how does she know that the stars in the cluster have magnitudes between 11 and 15, before she has measured anything else? It would take many more measurements to find that out, and it is hard to believe that a cluster has stars of exactly those magnitudes and no others. As a description of what an astronomer does, the question is totally artificial and almost nonsensical.
+
+#### Why are there more stars than the cluster's?
+
+This part does have an explanation, although the question doesn't give it. A photograph shows everything in that direction, whatever its distance. So the 5237 stars are of two kinds: those that belong to the cluster, and ordinary stars that happen to lie in the same patch of sky, in front of the cluster or behind it.
+
+You can't tell them apart just by looking at the photograph. But the formula says how many ordinary stars to expect in a patch of that size, about 3473. The other 1764 or so are put down to the cluster. This is an estimate of how many stars belong to the cluster, not of which ones.
+
+So "the expected number of stars in this cluster" is the wrong way round: the expected number is that of the ordinary stars, and what is left over is the cluster.
+
+#### What she can't know
+
+A magnitude here is how bright a star looks from Earth, not how bright it really is. So she can measure it for every star in the photograph, without knowing the star's distance or whether it belongs to the cluster.
+
+What she can't get from the photograph is which magnitudes the _cluster's_ stars have. For that she first has to know which stars belong to it, and that is just what she is trying to find out. A real cluster also doesn't stop at magnitude 15. It normally has many fainter stars, which the photograph may simply not show.
+
+The question also leaves out these assumptions:
+
+- **The 5237 counts only stars between magnitudes 11 and 15.** The question says "the stars seen in the photograph", but brighter stars would show up too. If they were counted, you would have to subtract `5 * N(15)`, and the estimate would be about 1656.
+- **This patch of sky is average.** This is the biggest assumption. $N(m)$ is an average, but there are far more stars towards the Milky Way than away from it.
+- **The expected number is exact.** Even in an average patch the number varies by chance, by roughly $\sqrt{3473}$, which is about 59. So "about 1800" is a more honest answer than 1764.
+
+#### How would it work in the real world?
+
+1. She chooses a range of magnitudes that the photograph shows reliably, and counts all the stars in that range. Now 11 to 15 is her choice of what to count, not a fact about the cluster.
+2. She counts the stars in the same range in a patch of the same size next to the cluster. This is better than an average for the whole sky, because the number of ordinary stars there is likely to be similar.
+3. The difference is an estimate of how many stars _in that range_ belong to the cluster. It says nothing about the brighter or fainter ones.
+4. To find out which stars belong to the cluster, she needs other measurements: their distances and their motions. The stars of a cluster are at about the same distance and move together, while the ordinary stars don't.
+
+#### Wordings that make more sense
+
+The question is there to practise `N(15) - N(11)`: since $N(m)$ counts all the stars _brighter_ than $m$, you have to subtract to get the number between two magnitudes. These versions would do that without the puzzle:
+
+- **With the same numbers and the same answer:** "A photograph covers 5 square degrees of sky, including a faint star cluster. The astronomer counts 5237 stars in it with magnitudes between 11.0 and 15.0. Some of them belong to the cluster, and the others just lie in the same direction. If the number of other stars is average for the sky, how many of the stars she counted belong to the cluster?"
+- **Without a cluster:** "A photograph covers 5 square degrees of an average part of the sky. How many stars with magnitudes between 11.0 and 15.0 do you expect to see in it?" The answer is `expected`, about 3473.
+- **As a test of the formula:** "An astronomer counts 5237 stars with magnitudes between 11.0 and 15.0 in 5 square degrees of sky. How many more is that than the formula predicts, and what could explain the difference?" Here the cluster is one possible explanation, and the Milky Way is another.

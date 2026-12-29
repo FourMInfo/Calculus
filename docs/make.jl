@@ -47,7 +47,8 @@ makedocs(;
                 "Commentary_on_CWJSN/06 Ranges and Sets.md",
             ],
             "Precalculus" => [
-                "Commentary_on_CWJSN/07 Functions.md",
+                "Commentary_on_CWJSN/07-1 Functions.md",
+                "Commentary_on_CWJSN/07-2 Functions Questions.md",
             ],
         ],
         "sites.md",

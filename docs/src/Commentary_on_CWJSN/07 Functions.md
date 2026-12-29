@@ -1075,6 +1075,28 @@ So it is less a loophole than a safety catch: you can replace a constant, but yo
 
 This is new in `Julia` 1.12. Before that, a constant could only be redefined with a value of the same type, so a function could not become a number. It is useful in the REPL or in a notebook, where you try things out and change your mind. In a program there is rarely a reason to do it.
 
+#### A failed assignment also takes the name
+
+I ran into this when I tried the difference of two functions in Q16, and then wanted to use `q` for the function in the question about counting stars:
+
+```julia
+h(x) = 3 - x
+g(x) = x^2
+q = h - g                      # ERROR: MethodError: no method matching -(::typeof(h), ::typeof(g))
+q                              # ERROR: UndefVarError: `q` not defined in `Main`
+q(m) = 2m                      # ERROR: cannot define function q; it already has a value
+```
+
+The two last messages seem to contradict each other: `q` is not defined, but it already has a value. The second one is misleading. The assignment failed, so `q` never got a value, but `Julia` had already reserved the name for a variable. That is enough to prevent you from using it for a named function.
+
+This time `const` doesn't help either:
+
+```julia
+const q = 1                    # ERROR: cannot declare Main.q constant; it was already declared global
+```
+
+With `sin_cos` you replaced one constant with another. `q` is a variable, and a variable can't be turned into a constant afterwards. You can still assign to it, so `q = m -> 2m` works, but then `q` is a variable whose value is a function. For a named function, use another name or restart `Julia`.
+
 ### Which two points the secant method uses
 
 The chapter gives the first step and asks you to repeat the method two more times, but doesn't say which points to use. Each step uses the last two, so the starting points drop out one after the other:

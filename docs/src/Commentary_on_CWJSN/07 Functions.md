@@ -999,6 +999,11 @@ Values marked * were not in my REPL session; they were added afterwards by Claud
 | 17a | With a telescope, stars of magnitude 10 can be seen. How many stars are visible in the sky with such a telescope? | `N(6) * total_square_degrees` → `5047.253627524539`; `n_10 = N(10)` → `8.128305161640986`; `n_10 * total_square_degrees` → `335316.6578566303` | about 335,317 | $N(m)$ is the number of stars in one square degree, so you multiply by the number of square degrees in the whole sky: see [What is a square degree?](#what-is-a-square-degree) below. That is about 66 times as many stars as the 5047 you can see without a telescope |
 | 17b | A photograph of a star cluster covers 5 square degrees. The cluster contains stars of magnitude between 11 and 15, and the photograph shows 5237 stars. What did the astronomer estimate? | `n_11 = N(11)` → `21.607275033932893`; `n_15 = N(15)` → `716.143410212902`; `expected = (n_15 - n_11) * 5` → `3472.680675894846`; `5237 - expected` → `1764.319324105154` | about 1764 | $N(15)$ also counts the stars brighter than magnitude 11, so you subtract $N(11)$. The question itself makes little sense: see [What is wrong with the star cluster question?](#What-is-wrong-with-the-star-cluster-question?) below |
 | 17c | If a star of magnitude 5 difference is 100 times brighter, what is the scale of the logarithm? | answered by reasoning, not run | $\sqrt[5]{100}$ | $\log_a(100x) - \log_a(x) = \log_a(100x/x) = \log_a(100)$, because subtracting logarithms means dividing the numbers inside. So $\log_a(100) = 5$, which means $a^5 = 100$. `100^(1/5)` → `2.51188643150958`\*: each step of one magnitude is about 2.5 times in brightness. The other choices are too big: `5^5` → `3125`\*, and $\sqrt{100} = 10$ gives `10^5` → `100000`\* |
+| 18a | The range of $f(x) = x^2 + 2$ can easily be identified. Does the bound computed with `IntervalArithmetic` match exactly? | `ab = IntervalArithmetic.interval(-Inf, Inf)` → `(-∞, ∞)_dac`; `u(x) = x^2 + 2`; `u(ab)` → `[2.0, ∞)_dac_NG` | Yes | $x^2$ is never negative and reaches every number from 0 up, so the range is $[2, \infty)$. For the letters after the interval, see [What do the letters after an interval mean?](#What-do-the-letters-after-an-interval-mean?) below |
+| 18b | Does `sin(0..pi)` **exactly** match the interval of $[0,1]$? | `ab = IntervalArithmetic.interval(0, pi)` → `[0.0, 3.1416]_com`; `sin(ab)` → `[-3.21625e-16, 1.0]_com`; as the chapter writes it, `sin(0..pi)` → `ERROR: MethodError: no method matching sin(::ClosedInterval{Float64})`\* | No | the lower end is a tiny bit below 0. The chapter's own line doesn't run, because `0..pi` makes a set and not an interval of the package `IntervalArithmetic`, as the chapter itself explains |
+| 18c | Guess why or why not? | `sin(3.1415926535897936)` → `-3.216245299353273e-16`\* | It does not. The bound found is a provably known bound. The small deviation is due to the possible errors in evaluation of the `sin` function near the floating point approximation of `pi` | the other choice says that it does match, so 18b rules it out. But the deviation comes from $\pi$ and not from `sin`: see [Why does the interval for `sin` start below 0?](#why-does-the-interval-for-sin-start-below-0) below |
+| 18d | Make a graph of $f(x) = x^x$. Does the interval found above provide a nearly exact estimate of the true range? | `f(x) = x^x`; `I = IntervalArithmetic.interval(0, Inf)` → `[0.0, ∞)_dac`; `f(I)` → `[0.0, ∞)_trv`; `plot(f, 0, 2)`\* | No | on the graph the curve doesn't come near 0: its lowest point is about 0.69. The end of the graph has to be small, since with 10 you see nothing of this: $10^{10}$ is ten billion |
+| 18e | Any thoughts on why? | chosen by elimination, not run | The guarantee of `IntervalArithmetic` is a _bound_ on the interval, not the _exact_ interval. In the case where the variable `x` appears more than once, it is treated formulaically as an _independent_ quantity … This is the "dependence problem" in interval arithmetic | the other choice says that the interval is nearly exact, so 18d rules it out. For what the answer means, see [What is the dependence problem?](#What-is-the-dependence-problem?) below |
 
 ### How many methods default values create
 
@@ -1264,3 +1269,85 @@ The question is there to practise `N(15) - N(11)`: since $N(m)$ counts all the s
 - **With the same numbers and the same answer:** "A photograph covers 5 square degrees of sky, including a faint star cluster. The astronomer counts 5237 stars in it with magnitudes between 11.0 and 15.0. Some of them belong to the cluster, and the others just lie in the same direction. If the number of other stars is average for the sky, how many of the stars she counted belong to the cluster?"
 - **Without a cluster:** "A photograph covers 5 square degrees of an average part of the sky. How many stars with magnitudes between 11.0 and 15.0 do you expect to see in it?" The answer is `expected`, about 3473.
 - **As a test of the formula:** "An astronomer counts 5237 stars with magnitudes between 11.0 and 15.0 in 5 square degrees of sky. How many more is that than the formula predicts, and what could explain the difference?" Here the cluster is one possible explanation, and the Milky Way is another.
+
+### [Why does the interval for `sin` start below 0?](@id why-does-the-interval-for-sin-start-below-0)
+
+In the last question you can see by inspection _that_ the interval doesn't match, both for `sin` and for $x^x$. But there is no way to know _why_ from what the chapter has said up to that point. All you can do is pick the choice that sounds like an explanation. It would have been better to simply explain it, so here are the explanations.
+
+```julia
+import IntervalArithmetic
+ab = IntervalArithmetic.interval(0, pi)            # [0.0, 3.1416]_com
+sin(ab)                                            # [-3.21625e-16, 1.0]_com
+```
+
+The lower end should be 0, so it looks as if the problem is at $x = 0$. But `sin(0)` is exactly 0. The problem is at the other end, at $\pi$:
+
+```julia
+sin(IntervalArithmetic.interval(0, 3))             # [0.0, 1.0]_com: has 0, stops before pi
+sin(IntervalArithmetic.interval(1, pi))            # [-3.21625e-16, 1.0]_com: has pi, but not 0
+```
+
+$\pi$ can't be stored exactly as a floating point number. The package promises that the real $\pi$ is inside the interval, so it takes the next number _above_ $\pi$ as the end. There the sine is already negative:
+
+```julia
+IntervalArithmetic.sup(ab)                         # 3.1415926535897936: the upper end, about 3.2e-16 more than pi
+sin(3.1415926535897936)                            # -3.216245299353273e-16
+```
+
+So `sin` is calculated correctly, for an interval that is a tiny bit longer than $[0, \pi]$.
+
+### What is the dependence problem?
+
+The chapter's answer uses two terms that it doesn't explain: "independent quantity" and "dependence problem". They are easiest to see in a simpler example. If $x$ is a number in $[0, 1]$, then $x - x$ is always 0. But the package gives something else:
+
+```julia
+import IntervalArithmetic
+J = IntervalArithmetic.interval(0, 1)
+J - J                                              # [-1.0, 1.0]_com
+```
+
+It only sees "a number in $[0, 1]$ minus a number in $[0, 1]$", and doesn't know that both are the _same_ number. So it allows $0 - 1 = -1$ and $1 - 0 = 1$. This is what it means to treat each $x$ as an _independent_ quantity. In reality the second $x$ _depends_ on the first, and ignoring that makes the interval too wide. That is the _dependence problem_.
+
+The same happens with $x^x$, where $x$ also appears twice. The package calculates $x^y$, with any $x$ and any $y$ in the interval:
+
+```julia
+f(x) = x^x
+f(IntervalArithmetic.interval(0, Inf))             # [0.0, ∞)_trv
+```
+
+That includes $0^{0.5} = 0$, so the lower end is 0. In the real $x^x$ the two numbers are always equal, and the lowest value is at $x = 1/e$:
+
+```julia
+f(1/exp(1))                                        # 0.6922006275553464
+```
+
+The interval is still correct as a _bound_: every value of $x^x$ is inside it. It is just wider than the range. In $x^2 + 2$ the $x$ appears only once, so there is nothing to ignore, and the interval is exact.
+
+### What do the letters after an interval mean?
+
+`IntervalArithmetic` prints letters after each interval, such as `[0.0, 3.1416]_com`. The chapter doesn't explain them. They are called _decorations_, and they tell you how well the calculation went:
+
+| Decoration | Name | Meaning | Example |
+| :--- | :--- | :--- | :--- |
+| `com` | common | the function is defined, continuous and bounded on the interval: the best result | `sin(interval(0, pi))` |
+| `dac` | defined and continuous | the same, but something infinite was involved | `interval(0, Inf)` |
+| `def` | defined | defined, but not continuous | `floor(interval(0.5, 1.5))` |
+| `trv` | trivial | no promise: the function may not be defined on the whole interval | `sqrt(interval(-1, 4))` |
+| `ill` | ill-formed | not an interval at all; it is printed as `NaI`, "not an interval" | `interval(2, 1)` |
+
+The result for $x^x$ has `trv` because of 0. The decoration is better if you leave 0 out:
+
+```julia
+import IntervalArithmetic
+f(x) = x^x
+f(IntervalArithmetic.interval(0, 2))               # [0.0, 4.00001]_trv
+f(IntervalArithmetic.interval(1, 2))               # [1.0, 4.00001]_com
+```
+
+`_NG` is something else, and stands for "not guaranteed". It appears when you mix an ordinary number into the calculation, such as the `2` that is added in $x^2 + 2$. The package can't know whether that number is exact: a `0.1`, for example, already has a rounding error. If you make the number an interval too, the `_NG` disappears:
+
+```julia
+ab = IntervalArithmetic.interval(-Inf, Inf)
+ab^2 + 2                                           # [2.0, ∞)_dac_NG
+ab^2 + IntervalArithmetic.interval(2)              # [2.0, ∞)_dac
+```

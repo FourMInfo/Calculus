@@ -1233,7 +1233,7 @@ This part does have an explanation, although the question doesn't give it. A pho
 
 You can't tell them apart just by looking at the photograph. But the formula says how many ordinary stars to expect in a patch of that size, about 3473. The other 1764 or so are put down to the cluster. This is an estimate of how many stars belong to the cluster, not of which ones.
 
-So "the expected number of stars in this cluster" is the wrong way round: the expected number is that of the ordinary stars, and what is left over is the cluster.
+So "the expected number of stars in this cluster" is the wrong way round: the expected number is that of the ordinary stars, and what is left over is the cluster. This phrase is what held me up: if you take it literally, you subtract the cluster's own stars from the photograph, and the result can't be the number of stars in the cluster.
 
 #### What she can't know
 

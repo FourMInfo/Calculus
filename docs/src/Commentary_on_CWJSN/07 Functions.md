@@ -995,7 +995,7 @@ Values marked * were not in my REPL session; they were added afterwards by Claud
 | 15a | Repeat the secant method two more times to find a better approximation for $\sqrt{2}$. What is the value of `c` found? | `c = secant_intersection(f, a, b)` → `4//3`; `d = secant_intersection(f, c, b)` → `7//5`; `e = secant_intersection(f, c, d)` → `58//41`; using 2 again, `secant_intersection(f, d, b)` → `24//17` | `58//41` | each step uses the last two points, not the first ones again: see [Which two points the secant method uses](#Which-two-points-the-secant-method-uses) below |
 | 15b | How small is the value of $f(c)$ for this value? | `f(e)` → `2//1681`; `float(f(e))` → `0.001189767995240928` | 0.00119 | the fraction shows more than the decimal: $58^2 = 3364$ is just 2 more than $2 \cdot 41^2 = 3362$, and $41^2 = 1681$ |
 | 15c | How close is this answer to the true value of $\sqrt{2}$? | `e - sqrt(2)` → `0.00042058396836819334` | about 4 parts in 10,000 | you can read it off: the 4 is in the fourth decimal place. "This answer" means `c` (my `e`), not $f(c)$ from the question before. The other choices are the distances at other steps: 8 parts in 100 for `4//3`, 1 part in 100 for `7//5`, and 2 parts in 1,000,000 for `816//577`, one step further |
-| 16 | Which of these solutions is **not** helpful if `h` and `g` are already defined: `f = h - g`, `f(x) = h(x) - g(x)` or `x -> h(x) - g(x)`? | with `h(x) = x^2` and `g(x) = x^2`: `z = x -> h(x) - g(x)`: `z(3)` → `0`; `f(x) = h(x) - g(x)`: `f(3)` → `0`; `f = h - g` → `ERROR: MethodError: no method matching -(::typeof(h), ::typeof(g))` | Just use `f = h - g` | `-` has methods for numbers, but none for two functions. In the other two, `h(x)` and `g(x)` are calculated first, so `-` gets two numbers. `!iseven` in Q14 does work, because `!` has a method for a function |
+| 16 | Which of these solutions is **not** helpful if `h` and `g` are already defined: `f = h - g`, `f(x) = h(x) - g(x)` or `x -> h(x) - g(x)`? | with `h(x) = 3-x` and `g(x) = x^2`: `z = x -> h(x) - g(x)`: `z(3)` → `-9`; `f(x) = h(x) - g(x)`: `f(3)` → `-9`; `q = h - g` → `ERROR: MethodError: no method matching -(::typeof(h), ::typeof(g))` | Just use `f = h - g` | `-` has methods for numbers, but none for two functions. In the other two, `h(x)` and `g(x)` are calculated first, so `-` gets two numbers. `!iseven` in Q14 does work, because `!` has a method for a function. For what the difference is used for, see [Solving `h(x) = g(x)` with the difference](#solving-h-equals-g) below |
 
 ### How many methods default values create
 
@@ -1104,3 +1104,54 @@ secant_intersection(f, d, b)        # 24//17
 ```
 
 This is not a wrong calculation, and it also approaches $\sqrt{2}$, only more slowly: `24//17` is about 0.0024 too small, while `58//41` is about 0.0004 too large. Keeping the old point is what a related method, called _false position_, does here. It always keeps two points with the root between them. Both `4//3` and `7//5` are smaller than $\sqrt{2}$, so it would have to keep 2. The secant method doesn't check where the root is and always takes the two newest points.
+
+### [Solving `h(x) = g(x)` with the difference](@id solving-h-equals-g)
+
+The chapter introduces the difference of functions with this sentence:
+
+> The tools available solve $f(x)=0$, but problems may present as solving for $h(x) = g(x)$ or even $h(x) = c$, for some constant.
+
+I misunderstood this at first. I thought it meant that the difference might be a problem when `h` and `g` are the same function, so I tried it with $x^2$ for both. The result was 0, and I couldn't see what the problem was. But the sentence is about finding where two _different_ functions have the same value, which is where their graphs cross.
+
+The tools, such as `find_zero`, can only look for an $x$ where one function is 0. So you have to turn the question about two functions into a question about one. If $h(x) = g(x)$, then $h(x) - g(x) = 0$, and the other way round. So the zeros of the difference are the solutions:
+
+```julia
+using Calculus                       # for find_zero and find_zeros
+h(x) = 3 - x
+g(x) = x^2
+f(x) = h(x) - g(x)
+
+f(3)                                 # -9: not a solution, h is 9 below g
+f(1)                                 # 1: h is above g
+f(2)                                 # -3: h is below g
+```
+
+Between 1 and 2 the difference changes from positive to negative, so the graphs cross somewhere in between:
+
+```julia
+c = find_zero(f, (1, 2))             # 1.3027756377319946
+h(c)                                 # 1.6972243622680054
+g(c)                                 # 1.6972243622680052
+```
+
+At `c` the two functions have the same value, apart from rounding in the last digit. It is not the only solution, since the line crosses the parabola twice:
+
+```julia
+find_zeros(f, -5, 5)                 # [-2.3027756377319943, 1.3027756377319946]
+```
+
+If you need the difference only once, you don't have to give it a name:
+
+```julia
+find_zero(x -> h(x) - g(x), (1, 2))  # 1.3027756377319946
+```
+
+For $h(x) = c$, you subtract the constant. For example, $x^2 = 2$:
+
+```julia
+find_zero(x -> g(x) - 2, (1, 2))     # 1.4142135623730951
+```
+
+`g - 2` gives a `MethodError`, just like `h - g`: `-` has no method for a function and a number either.
+
+My first example was the special case where the question has no interesting answer: if `h` and `g` are the same function, every $x$ is a solution.

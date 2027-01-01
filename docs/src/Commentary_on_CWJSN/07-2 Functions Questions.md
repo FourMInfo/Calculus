@@ -40,7 +40,7 @@ Values marked * were not in my REPL session; they were added afterwards by Claud
 
 ### How many methods default values create
 
-The chapter says that `B(w, h=5) = w * h` "Actually creates two functions". In `Julia`'s terms it is one function with two methods, and two is only the count for one default value. The rule is one method for each default value, plus one for the call that gives every argument:
+The chapter says that `B(w, h=5) = w * h` "Actually creates two functions". In `Julia`'s terms it is one function with two methods, and that is the count only for this case of one default value. Actually, the rule is one method for each default value, plus one for the call that gives every possible argument:
 
 ```julia
 B(w, h=5) = w * h              # B (generic function with 2 methods)
@@ -49,6 +49,16 @@ C(x, mu=0, sigma=1) = 1/sqrt(2pi*sigma) * exp(-(1/2)*(x-mu)^2/sigma)
 ```
 
 The three methods of `C` are `C(x)`, `C(x, mu)` and `C(x, mu, sigma)`. The shorter ones pass the call on with the defaults filled in: `C(x)` calls `C(x, 0, 1)`, and `C(x, mu)` calls `C(x, mu, 1)`.
+
+In both examples the number of methods is also the number of arguments, but only because each has just one argument without a default. With two of them, `w` and `l`, the count is different:
+
+```julia
+V(w, l, h=5) = w * l * h       # V (generic function with 2 methods)
+V(2, 3)                        # 30
+V(2, 3, 4)                     # 24
+```
+
+`V` has three arguments but only two methods, `V(w, l)` and `V(w, l, h)`. `w` and `l` always have to be given, so together they add just one method, not two. `V(2)` gives a `MethodError`.
 
 There is no method for "`sigma` but not `mu`", because arguments can be left out only from the right. To set `sigma` you have to give `mu` as well, even when you want its default:
 

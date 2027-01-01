@@ -113,11 +113,11 @@ The function name is protected, and it still works. Only the error message is di
 When you define a named function, `Julia` makes its name a constant. That is why, unlike a variable, it can't accidentally be assigned to something else. However, there still is a way to reuse the name on purpose if you really want to, and that is what the hint about `const` is talking about. Using `const` will make the name refer to something else:
 
 ```julia
-sin_cos(x) = (sin ∘ cos)(x)
-user(x) = sin_cos(x) + 1       # a function that uses sin_cos
+cos_sin(x) = (cos ∘ sin)(x)
+cos_sin(pi/4)                  # 0.7602445970756302
 
-const sin_cos = pi/4           # 0.7853981633974483: the name now belongs to a number
-sin_cos(pi/4)                  # ERROR: MethodError: objects of type Float64 are not callable.
+const cos_sin = pi/4           # 0.7853981633974483: the name now belongs to a number
+cos_sin(pi/4)                  # ERROR: MethodError: objects of type Float64 are not callable.
 ```
 
 Here too, using another name will give us access to the original function, even if we overwrite the name with `const`:

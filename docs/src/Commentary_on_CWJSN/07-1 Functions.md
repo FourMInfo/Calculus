@@ -292,7 +292,7 @@ Without either filter, `methods(log)` also counts the methods that don't take a 
 
 ### Abstract, concrete and composite types
 
-In the `twotox` example Verzani mentions abstract, concrete and composite types. Abstract and concrete types are described in [Number Systems](03 Number Systems.md#Abstract-and-concrete-types).
+In the `twotox` example Verzani mentions abstract, concrete and composite types. Abstract and concrete types are described in [Number Systems](@ref "Abstract and concrete types").
 
 A _composite type_ is a type made of named parts, called _fields_, each of which holds a value. It is defined with `struct`:
 

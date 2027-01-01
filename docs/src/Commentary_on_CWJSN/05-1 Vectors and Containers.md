@@ -49,7 +49,7 @@ Numbers and strings are values, but so are many other things that at first glanc
 | `sin` | the sine function | `typeof(sin)` |
 | `Int64` | the type itself | `DataType` |
 
-The first two rows show that a value is not the same as how it is written. This is the distinction between numbers and numerals from the [Numeric Literals](01 From Calculator to Computer.md#Numeric-Literals:-numerals-written-in-Julia-syntax) section: `5` is a numeric literal, `2 + 3` is an expression, and both produce the same number. A value does not need a name either: `2 + 3` and `[10, 20, 30][2]` both produce a value without naming it.
+The first two rows show that a value is not the same as how it is written. This is the distinction between numbers and numerals from the [Numeric Literals](@ref "Numeric Literals: numerals written in Julia syntax") section: `5` is a numeric literal, `2 + 3` is an expression, and both produce the same number. A value does not need a name either: `2 + 3` and `[10, 20, 30][2]` both produce a value without naming it.
 
 Because the type belongs to the value, the same variable can refer to values of different types:
 
@@ -62,7 +62,7 @@ typeof(x)      # String
 
 #### Names
 
-A _name_ is a word written in the source code. As we saw in the [Numeric Literals](01 From Calculator to Computer.md#Numeric-Literals:-numerals-written-in-Julia-syntax) section, names are bound to values in various ways. The manual's chapter "Variables" says:
+A _name_ is a word written in the source code. As we saw in the [Numeric Literals](@ref "Numeric Literals: numerals written in Julia syntax") section, names are bound to values in various ways. The manual's chapter "Variables" says:
 
 > A variable, in Julia, is a name associated (or bound) to a value.
 
@@ -90,7 +90,7 @@ The manual's chapter "Metaprogramming" calls it:
 
 > an interned string used as one building-block of expressions
 
-(See [Symbols are Interned strings](03 Number Systems.md#Symbols-are-Interned-strings) for what interned means.) You write one with `:`, or build one with `Symbol(...)`, which joins its arguments together:
+(See [Symbols are Interned strings](@ref "Symbols are Interned strings") for what interned means.) You write one with `:`, or build one with `Symbol(...)`, which joins its arguments together:
 
 ```julia
 :x                    # :x

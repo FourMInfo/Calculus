@@ -37,7 +37,7 @@ Over a million pairs from `rand(2)`, 9,650 gave `false`, about 1 in 100.
 - **`sqrt` always returns the closest floating-point number to the true root.** The IEEE floating-point standard requires that of square root, and the processor has an instruction for it.
 - **`^` with a `Float64` exponent uses a general power routine.** It is built to be accurate to within about 1 unit in the last place for any exponent, but it doesn't promise the closest number. About 1% of the time it lands one step away from what `sqrt` gives.
 
-Both results are within 1 unit in the last place of the true root, so `sqrt(a * b) ≈ (a * b)^(1/2)` is always `true`. It's the same `==` versus `≈` lesson as in the [Overflow, rounding and `≈`](03 Number Systems.md#Overflow,-rounding-and) section: two different routes to the same real number can land on adjacent floats.
+Both results are within 1 unit in the last place of the true root, so `sqrt(a * b) ≈ (a * b)^(1/2)` is always `true`. It's the same `==` versus `≈` lesson as in the [Overflow, rounding and `≈`](@ref "Overflow, rounding and `≈`") section: two different routes to the same real number can land on adjacent floats.
 
 ## The bitwise operators
 

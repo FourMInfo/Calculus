@@ -21,7 +21,7 @@ Values marked * were not in my REPL session; they were added afterwards by Claud
 | 9b | What value of $\mu$ is used if the function is called as `f(x, sigma=2.7)`, as `f(x, mu=70)` and as `f(x, mu=70, sigma=2.7)`? | answered by reasoning, not run | 0, 70 and 70 | Read it off the call: if `mu` is given, that value is used, and if not, use the default. Keyword arguments are matched by name, so their order doesn't matter: `a_normal(1, sigma=2.7, mu=70) == a_normal(1, mu=70, sigma=2.7)` → `true`\*. The chapter writes `f`, the name in the formula, but to run the calls you need the name in the code, `a_normal` |
 | 10a | With a comma in place of the semicolon, `C(x, mu=0, sigma=1) = …`, what value of `mu` is used by `C(1, 70, 2.7)`, by `C(1, 70)` and by `C(1)`? | `C(x, mu=0, sigma=1) = 1/sqrt(2pi*sigma) * exp(-(1/2)*(x-mu)^2/sigma)` → `C (generic function with 3 methods)`; the calls answered by reasoning, not run | 70, 70 and 0 | these are positional arguments, so `mu` is always the second one. See [How many methods default values create](@ref "How many methods default values create") below |
 | 10b | Will the call `C(1, mu=70)` use a value of `70` for `mu`? | `C(1, mu=70)` → `ERROR: MethodError: no method matching C(::Int64; mu::Int64)`, `This method does not support all of the given keyword arguments (and may not support any).` | No, there will be an error that the function does not accept keyword arguments | the name of a positional argument can't be used in the call. To set `mu`, write `C(1, 70)` |
-| 11 | `klamp(x, a, b) = x < a ? a : (x > b ? b : x)` mirrors the built-in `clamp`. Can you tell what it does? | `klamp(5, 1, 5)` → `5`; `klamp(3, 1, 5)` → `3`\*; `klamp(5, 6, 10)` → `6`; `klamp(5, 0, 4)` → `4` | If `x` is in `[a,b]` it returns `x`, otherwise it returns `a` when `x` is less than `a` and `b` when `x` is greater than `b` | the results `6` and `4` rule out the choice with `NaN`. They also rule out `max(min(x,a),b)`, which gives `10`\* for `klamp(5, 6, 10)`: it has `a` and `b` the wrong way round, and `max(min(x,b),a)` would be right. See also [Is Verzani's `clamp` pipe one function or two?](07-1 Functions.md#Is-Verzani's-clamp-pipe-one-function-or-two?) |
+| 11 | `klamp(x, a, b) = x < a ? a : (x > b ? b : x)` mirrors the built-in `clamp`. Can you tell what it does? | `klamp(5, 1, 5)` → `5`; `klamp(3, 1, 5)` → `3`\*; `klamp(5, 6, 10)` → `6`; `klamp(5, 0, 4)` → `4` | If `x` is in `[a,b]` it returns `x`, otherwise it returns `a` when `x` is less than `a` and `b` when `x` is greater than `b` | the results `6` and `4` rule out the choice with `NaN`. They also rule out `max(min(x,a),b)`, which gives `10`\* for `klamp(5, 6, 10)`: it has `a` and `b` the wrong way round, and `max(min(x,b),a)` would be right. See also [Is Verzani's `clamp` pipe one function or two?](@ref "Is Verzani's `clamp` pipe one function or two?") |
 | 12 | What happens if you forget the extra parentheses in `(sin ∘ cos)(pi/4)` and call `sin ∘ cos(pi/4)`? | `(sin ∘ cos)(pi/4)` → `0.6496369390800625`; `sin ∘ cos(pi/4)` → `sin ∘ 0.7071067811865476`; `(sin ∘ cos(pi/4))(1)` → `ERROR: MethodError: objects of type Float64 are not callable.` | You get a `generic` function, but this won't be callable. If tried, it will give a method error | `cos(pi/4)` is calculated first, and `∘` then joins `sin` to that number without checking that it is a function. So creating the composition works, and only calling it fails. At the moment the chapter's page accepts "You get a `MethodError`" instead, but as you see, the line itself gives no error. The chapter's note then uses `sc = sin ∘ cos`: see [Reusing the name of a function](@ref "Reusing the name of a function") below |
 | 13 | What is the value of `1 \|> sin \|> cos`? | `1 \|> sin \|> cos` → `0.6663667453928805`; `cos(sin(1))` → `0.6663667453928805`\*; `sin(cos(1))` → `0.5143952585235492` | It is `0.6663667453928805`, the same as `cos(sin(1))` | a pipe works from left to right, so `sin` is applied first. In a composition the function on the right is applied first, so the same calculation is `(cos ∘ sin)(1)` |
 | 14 | What is output by `fn = !iseven` followed by `fn(3)`? | `fn = !iseven` → `!iseven`; `fn(3)` → `true`; as a named function, `fn(x) = !iseven(x)`: `fn(3)` → `true` | `true` | 3 is not even. Both versions give the same result, because both call `iseven` first and then reverse its result with `!`. The difference is in how `fn` is made: `fn = !iseven` assigns a function to a variable. Here `!` is applied to the function `iseven` and returns a new function. `fn(x) = !iseven(x)` is a function definition. Here `!` is applied to the result of `iseven(x)`. The first is useful when you pass it on to another function, because you don't have to define one first: `filter(!iseven, 1:6)` → `[1, 3, 5]`\* |
@@ -77,7 +77,7 @@ a_normal(2, mu=1)              # 0.24197072451914337
 
 ### Reusing the name of a function
 
-In a note, the chapter says that you can "define a function `sc = sin ∘ cos`" and then call `sc(pi/4)`. That works, but `sc` is a variable whose value is a function, not a named function (see [Generic and anonymous functions](07-1 Functions.md#Generic-and-anonymous-functions)). The difference shows when you use the name again. First the variable:
+In a note, the chapter says that you can "define a function `sc = sin ∘ cos`" and then call `sc(pi/4)`. That works, but `sc` is a variable whose value is a function, not a named function (see [Generic and anonymous functions](@ref "Generic and anonymous functions")). The difference becomes apparent when you use the name again. First the variable:
 
 ```julia
 sc = sin ∘ cos
@@ -87,7 +87,18 @@ sc(pi/4)                       # ERROR: MethodError: objects of type Int64 are n
 sc(x) = (sin ∘ cos)(x)         # ERROR: cannot define function sc; it already has a value
 ```
 
-The composed function is gone, but the name stays behind like a bone in your throat: `sc` is a variable now, and until you restart `Julia` you can't use it for a named function. That is one reason I don't like the variable option. Now a named function:
+The composed function is gone, but the name stays behind like a bone in your throat: `sc` is a variable now, and until you restart `Julia` you can't use it for a named function. This is one reason I don't like the variable option. Please note, however, that if I first assign the function to another variable I can still access it:
+
+```julia
+sc = sin ∘ cos
+other = sc                     # sin ∘ cos
+sc(pi/4)                       # 0.6496369390800625
+sc = 10
+sc(pi/4)                       # ERROR: MethodError: objects of type Int64 are not callable.
+other(pi/4)                    # 0.6496369390800625
+```
+
+Now a named function:
 
 ```julia
 sin_cos(x) = (sin ∘ cos)(x)
@@ -95,13 +106,24 @@ sin_cos = 10                   # ERROR: invalid assignment to constant Main.sin_
 sin_cos(pi/4)                  # 0.6496369390800625
 ```
 
-The function is protected, and it still works. Only the error message is disconcerting, because nobody wrote `const`. But when you define a named function, `Julia` makes its name a constant. The hint about `const` is not a way to keep your function; it tells you how to replace it on purpose.
+The function name is protected, and it still works. Only the error message is disconcerting, because nobody wrote `const`. We'll discuss that in the next section.
 
 #### What does `const` do to the function?
 
-It doesn't change the function. It only makes the name refer to something else. To see that the function still exists, give it a second name first, and also define another function that uses it:
+When you define a named function, `Julia` makes its name a constant. That is why, unlike a variable, it can't accidentally be assigned to something else. However, there still is a way to reuse the name on purpose if you really want to, and that is what the hint about `const` is talking about. Using `const` will make the name refer to something else:
 
 ```julia
+sin_cos(x) = (sin ∘ cos)(x)
+user(x) = sin_cos(x) + 1       # a function that uses sin_cos
+
+const sin_cos = pi/4           # 0.7853981633974483: the name now belongs to a number
+sin_cos(pi/4)                  # ERROR: MethodError: objects of type Float64 are not callable.
+```
+
+Here too, using another name will give us access to the original function, even if we overwrite the name with `const`:
+
+```julia
+sin_cos(x) = (sin ∘ cos)(x)
 other = sin_cos                # a second name for the same function
 user(x) = sin_cos(x) + 1       # a function that uses sin_cos
 

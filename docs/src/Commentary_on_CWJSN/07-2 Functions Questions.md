@@ -66,7 +66,14 @@ There is no method for "`sigma` but not `mu`", because arguments can be left out
 C(1, 0, 2.7)                   # 0.20174523208589615
 ```
 
-With a semicolon, as in `a_normal`, there is only one method, and you can set either argument by its name.
+If you use a semicolon instead of a comma, as in `a_normal`, the function has only one method, and you set the other arguments by name, not position:
+
+```julia
+a_normal(x; mu=0, sigma=1) = 1/sqrt(2pi*sigma) * exp(-(1/2)*(x-mu)^2/sigma)
+                               # a_normal (generic function with 1 method)
+a_normal(2, 1, 2)              # ERROR: MethodError: no method matching a_normal(::Int64, ::Int64, ::Int64)
+a_normal(2, mu=1)              # 0.24197072451914337
+```
 
 ### Reusing the name of a function
 
